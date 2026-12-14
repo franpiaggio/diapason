@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f5">
+  <title>Diapasón · Guitarra 3D</title>
+  <meta name="description" content="Mirá las posiciones de la mano en la guitarra, escuchá cada nota y seguí arpegios, escalas y acordes en tablatura o partitura.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ed5426' d='M16 31C10 31 0 14 2 7S30 0 30 8 22 31 16 31Z'/%3E%3Cpath stroke='white' stroke-width='2' d='M8 10h16M10 15h12M13 20h6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/estilo.css">
+</head>
+<body>
+<header><div class="shell top">
+  <h1><svg aria-hidden="true" width="33" height="35" viewBox="0 0 34 36" fill="none"><path d="M16.9 34C11 34 1.5 16 1.5 9.2 1.5 3.8 8 1 17 1s15.5 2.8 15.5 8.2C32.5 16 23 34 16.9 34Z" fill="var(--accent)"/><path stroke="white" stroke-width="2.3" stroke-linecap="round" d="m8 12 17-4m-15 9 13-3m-9 8 6-1.4"/></svg>Diapasón</h1>
+  <nav aria-label="Práctica">
+    <button data-mode="arp" aria-pressed="true"><i data-icon="arp"></i>Arpegios</button>
+    <button data-mode="scale" aria-pressed="false"><i data-icon="scale"></i>Escalas</button>
+    <button data-mode="chord" aria-pressed="false"><i data-icon="chord"></i>Acordes</button>
+  </nav>
+  <div class="tools">
+    <button id="theme" title="Modo oscuro" aria-label="Modo oscuro"><i data-icon="moon"></i></button>
+    <button id="full" title="Pantalla completa" aria-label="Pantalla completa"><i data-icon="full"></i></button>
+    <button id="share" title="Copiar enlace a este ejercicio" aria-label="Copiar enlace a este ejercicio"><i data-icon="share"></i></button>
+  </div>
+</div></header>
+<main class="shell">
+  <section class="exercise" aria-label="Elegir ejercicio">
+    <div class="choices">
+      <label class="choose title"><span id="rootText"></span><i data-icon="down"></i><select id="root" aria-label="Tónica"></select></label>
+      <label class="choose title"><span id="typeText"></span><i data-icon="down"></i><select id="type" aria-label="Tipo"></select></label>
+      <label class="choose position"><i data-icon="strings"></i><span id="positionText"></span><i data-icon="down"></i><select id="position" aria-label="Posición"></select></label>
+    </div>
+    <div id="tones" aria-label="Notas y grados"></div>
+    <div id="voicings" hidden aria-label="Posiciones de acorde"></div>
+  </section>
+  <section class="instrument panel" aria-label="Guitarra 3D">
+    <div class="viewer">
+      <div id="stage" aria-label="Arrastrá el mástil para cambiar el ángulo">
+        <canvas></canvas><canvas></canvas><div class="overlay"></div>
+      </div>
+      <div class="lens">
+        <div id="readout"></div>
+        <div class="camera">
+          <label class="choose"><i data-icon="cube"></i><span id="camText">De frente</span><i data-icon="down"></i>
+            <select id="camera" aria-label="Cámara"><option value="front">De frente</option><option value="side">En ángulo</option><option value="tab">Como la tab</option><option value="flat">En plano</option><option value="xray">Rayos X</option></select>
+          </label>
+          <button id="left" aria-label="Vista para zurdos" title="Vista para zurdos" aria-pressed="false"><i data-icon="mirror"></i><span>Zurdo</span></button>
+          <button id="reset" aria-label="Restablecer cámara" title="Restablecer cámara"><i data-icon="reset"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="playback">
+        <button id="prev" aria-label="Paso anterior" title="Paso anterior (←)"><i data-icon="prev"></i></button>
+        <button id="play" aria-label="Reproducir" title="Reproducir (espacio)"><i data-icon="play"></i></button>
+        <button id="next" aria-label="Paso siguiente" title="Paso siguiente (→)"><i data-icon="next"></i></button>
+      </div>
+      <div class="timeline"><span id="counter"></span><input type="range" id="scrub" aria-label="Paso" min="0" value="0"></div>
+      <div class="loops">
+        <button id="loop" aria-label="Repetir" title="Repetir" aria-pressed="true"><i data-icon="loop"></i></button>
+        <button id="ab" title="Marcar inicio de bucle" aria-label="Marcar inicio de bucle" aria-pressed="false">A–B</button>
+      </div>
+      <div class="tempo">
+        <button id="slower" title="Bajar tempo" aria-label="Bajar tempo"><i data-icon="minus"></i></button>
+        <label><input id="bpm" inputmode="numeric" type="number" min="35" max="220" value="92" aria-label="Tempo en pulsos por minuto"> bpm</label>
+        <button id="faster" title="Subir tempo" aria-label="Subir tempo"><i data-icon="plus"></i></button>
+      </div>
+      <div class="sound">
+        <button id="click" title="Metrónomo" aria-label="Metrónomo" aria-pressed="false"><i data-icon="metro"></i></button>
+        <button id="mute" title="Silenciar guitarra" aria-label="Silenciar guitarra" aria-pressed="false"><i data-icon="volume"></i></button>
+      </div>
+    </div>
+  </section>
+  <section class="sheet panel" aria-label="Lectura">
+    <div class="sheetHead">
+      <div class="switch">
+        <button id="tab" aria-pressed="true"><i data-icon="tab"></i>Tablatura</button>
+        <button id="score" aria-pressed="false"><i data-icon="music"></i>Partitura</button>
+      </div>
+      <div class="paperTools">
+        <button id="fingers" aria-pressed="true" title="Mostrar digitación" aria-label="Mostrar digitación"><i data-icon="hand"></i><span>Digitación</span><b></b></button>
+        <div id="pages">
+          <button id="back" title="Compás anterior" aria-label="Compás anterior"><i data-icon="back"></i></button>
+          <span id="page"></span>
+          <button id="forward" title="Compás siguiente" aria-label="Compás siguiente"><i data-icon="forward"></i></button>
+        </div>
+      </div>
+    </div>
+    <div id="paper"></div>
+  </section>
+  <footer>
+    <span><i data-icon="tune"></i>Afinación estándar <b>Mi · La · Re · Sol · Si · Mi</b></span>
+    <button id="help"><i data-icon="help"></i>Cómo usar</button>
+  </footer>
+</main>
+<dialog id="guide">
+  <button id="close" title="Cerrar" aria-label="Cerrar"><i data-icon="close"></i></button>
+  <h2>Cómo usar Diapasón</h2>
+  <p>Elegí una tónica y una forma. Arrastrá el mástil para girarlo o usá la cámara para verlo desde tu lado de la guitarra.</p>
+  <p>Tocá una nota en la tab, la partitura o el mástil para escucharla. Los círculos tenues indican grados. El número naranja identifica el dedo que pisa la cuerda.</p>
+  <div class="fingering"><span>0 Aire</span><span>1 Índice</span><span>2 Medio</span><span>3 Anular</span><span>4 Meñique</span></div>
+  <p>En Acordes, elegí una posición en los diagramas. Escuchá el acorde entero y después sus cuerdas. La mano mantiene la forma.</p>
+  <p>Para repetir un tramo, marcá el inicio y el final con <strong>A–B</strong>. Volvé a tocarlo para borrar el tramo. Usá la barra espaciadora para reproducir y las flechas para avanzar o retroceder.</p>
+  <p>La primera cuerda, Mi agudo, va arriba en la tab. La clave de sol con un 8 debajo indica que la guitarra suena una octava más grave que lo escrito.</p>
+  <small>Posiciones de <a href="https://github.com/franpiaggio/acordate" target="_blank" rel="noopener">Acordate</a> · Malla adaptada de <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noopener">WebXR</a> · Sonido de nylon de <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">MusyngKite</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>) · Símbolos Bravura de Steinberg e Inter de Rasmus Andersson (SIL OFL).</small>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

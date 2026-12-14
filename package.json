@@ -1,0 +1,19 @@
+{
+  "name": "diapason",
+  "version": "1.0.0",
+  "description": "Guitarra 3D para practicar arpegios, escalas y acordes con tablatura y pentagrama.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/servidor.mjs",
+    "start": "node scripts/servidor.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/compilar.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}
