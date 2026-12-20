@@ -44,7 +44,7 @@ function rhythm(length){
   const last={2:[4,4],3:[2,2,4],7:[1,1,1,1,1,1,2],0:[]}
   return [...Array(length-length%8).fill(1),...last[length%8]]
 }
-export function phrase(kind,pc,id,position){
+export function phrase(kind,pc,id,position,{solo=false}={}){
   const type=types[kind].find(t=>t.id===id)
   const key=keyFor(pc,type)
   const positions=kind==='chord'?chordVoicings(pc,id):[{label:'5.ª cuerda'},{label:'6.ª cuerda'}]
@@ -56,17 +56,23 @@ export function phrase(kind,pc,id,position){
     clock+=duration
   }
   const convert=n=>pitch(key,type,n)
+  const chordOnly=kind==='chord' && solo
   if(kind==='chord'){
     grip=positions[selected].notes.map(convert)
-    // Dos ataques completos enmarcan las voces individuales. La forma de
-    // la izquierda queda fija incluso cuando suena una sola cuerda al aire.
-    const pattern={3:[4,1,1,2],4:[4,1,1,1,1],5:[2,1,1,1,1,2],6:[2,1,1,1,1,1,1]}[grip.length]
-    const up=[grip,...grip.map(n=>[n])].map((notes,i)=>({notes,d:pattern[i]}))
-    for(const a of [...up,...up.reverse()])add(a.notes,a.d)
+    if(chordOnly){
+      // Un único rasgueo sostenido durante un compás de 4/4.
+      add(grip,8)
+    }else{
+      // Dos ataques completos enmarcan las voces individuales. La forma de
+      // la izquierda queda fija incluso cuando suena una sola cuerda al aire.
+      const pattern={3:[4,1,1,2],4:[4,1,1,1,1],5:[2,1,1,1,1,2],6:[2,1,1,1,1,1,1]}[grip.length]
+      const up=[grip,...grip.map(n=>[n])].map((notes,i)=>({notes,d:pattern[i]}))
+      for(const a of [...up,...up.reverse()])add(a.notes,a.d)
+    }
   }else{
     const notes=melody(kind,pc,id,5+selected)
     const durations=rhythm(notes.length/2)
     notes.forEach((n,i)=>add([convert(n)],durations[i%durations.length]))
   }
-  return {type,kind,key,events,grip,positions,selected,bars:clock/8}
+  return {type,kind,key,events,grip,positions,selected,bars:clock/8,solo:chordOnly}
 }

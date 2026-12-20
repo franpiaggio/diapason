@@ -7,11 +7,12 @@ Explorá arpegios, escalas y acordes en una guitarra 3D. Tocá una nota en el m�
 ## Cómo practicar
 
 - Arrastrá el mástil para girarlo. Cambiá la cámara o activá la vista para zurdos.
+- En **Acordes**, activá **Solo acorde** para escuchar un rasgueo de cuatro pulsos. Cambiá de tónica, tipo o posición para escucharlo de nuevo. Con **Repetir** podés dejarlo en bucle. Desactivá **Solo acorde** para volver al arpegio.
 - Usá la barra espaciadora para reproducir o pausar y las flechas para recorrer las notas.
 - Ajustá el tempo y activá el metrónomo. Para repetir un tramo, marcá el inicio y el final con **A–B**. Una tercera pulsación borra la selección.
 - El botón de compartir copia un enlace a la posición actual con la tónica, el tempo, la cámara y la vista elegida.
 
-Probá [La menor con partitura](https://franpiaggio.github.io/diapason/?modo=scale&raiz=9&tipo=minor&vista=partitura) o [Do mayor abierto](https://franpiaggio.github.io/diapason/?modo=chord&raiz=0&tipo=major&pos=0).
+Probá [La♭ mayor sin arpegio en la vista en ángulo](https://franpiaggio.github.io/diapason/?modo=chord&raiz=8&tipo=major&pos=0&cam=side&solo=1), [La menor con partitura](https://franpiaggio.github.io/diapason/?modo=scale&raiz=9&tipo=minor&vista=partitura) o [Do mayor abierto](https://franpiaggio.github.io/diapason/?modo=chord&raiz=0&tipo=major&pos=0).
 
 ## Desarrollo local
 

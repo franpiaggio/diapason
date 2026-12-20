@@ -19,6 +19,8 @@ let pos=number(query.get('pos'),0,0,3), model, index=0
 let bpm=number(query.get('bpm'),92,35,220)
 let tag=0,ctx,frame,queue=[],playing=false,ended=false
 let loop=true,from=null,to=null,metronome=false,silent=false,left=query.has('zurdo')
+let solo=kind==='chord'&&query.get('solo')==='1',soloLoop=false
+const repeating=()=>model.solo?soloLoop:loop
 let tab=query.get('vista')!=='partitura',digits=true,first=-1,dark=false
 let toastTimer
 function notify(message){
@@ -34,7 +36,7 @@ const pageSize=()=>$('paper').clientWidth<710?1:2
 function drawScore(){
   const count=pageSize()
   first=Math.floor(model.events[index].bar/count)*count
-  $('paper').innerHTML=score(model,first,count,$('paper').clientWidth,tab,digits)
+  $('paper').innerHTML=score(model,first,count,$('paper').clientWidth,tab,digits&&!model.solo)
   $('pages').hidden=model.bars<=count
   $('page').textContent=(count===1?(first+1):(first+1)+'–'+(first+count))+' / '+model.bars
   $('back').disabled=first===0
@@ -63,7 +65,7 @@ function display(k,manual=false){
   scene.set(k,manual)
   $('counter').innerHTML='<strong>'+(k+1)+'</strong> / '+model.events.length
   $('scrub').value=k
-  $('scrub').style.setProperty('--pct',100*k/(model.events.length-1)+'%')
+  $('scrub').style.setProperty('--pct',100*k/Math.max(1,model.events.length-1)+'%')
   const bar=ev.notes.filter(n=>n.d===1)
   const detail=chord?'<b>'+model.key.chord+'</b><strong>'+ev.notes.length+' cuerdas</strong><span>'+(bar.length>1?'Cejilla en traste '+bar[0].f:ev.notes.map(n=>n.name).join(' · '))+'</span>':
     '<b>'+n.d+'</b><strong>'+n.name+'</strong><span>'+fingers[n.d]+' · '+n.s+'ª cuerda'+(n.f?' · Traste '+n.f:'')+'</span>'
@@ -77,7 +79,7 @@ function display(k,manual=false){
 function choose(k=0){
   const resume=playing
   stop()
-  model=phrase(kind,pc,typeId,pos)
+  model=phrase(kind,pc,typeId,pos,{solo})
   pos=model.selected
   from=to=null;ended=false
   $('scrub').max=model.events.length-1
@@ -89,9 +91,13 @@ function choose(k=0){
   $('position').replaceChildren(...model.positions.map((v,i)=>new Option(v.label,i,false,i===pos)))
   $('rootText').textContent=model.key.root.name
   $('typeText').textContent=model.type.label.toLowerCase()
-  $('typeText').parentElement.classList.toggle('long',model.type.label.length>15)
+  $('typeText').parentElement.classList.toggle('long',model.type.label.length>(kind==='chord'?8:15))
   $('positionText').textContent=model.positions[pos].label
   $('position').parentElement.hidden=kind==='chord'
+  $('solo').hidden=kind!=='chord'
+  press($('solo'),model.solo)
+  for(const id of ['prev','next','counter','scrub','ab','fingers'])$(id).hidden=model.solo
+  $('sustain').hidden=!model.solo
   $('tones').hidden=kind==='chord'
   $('voicings').hidden=kind!=='chord'
   $('tones').innerHTML=model.key.tones.map(t=>'<button data-degree="'+t.degree+'" title="Ir a '+t.name+'"><span>'+t.name+'</span><small>'+t.degree+'</small></button>').join('')
@@ -112,7 +118,7 @@ function choose(k=0){
 function after(k){
   if(to!==null && k===to)return from
   if(k+1<model.events.length)return k+1
-  return loop?0:null
+  return repeating()?0:null
 }
 function enqueue(k,time){
   if(k===null){queue.push({k,time});return}
@@ -135,6 +141,7 @@ function tick(){
     display(k)
   }
   const current=queue[0],until=current.end-now
+  if(model.solo)$('sustain').style.setProperty('--played',limit(1-until/(current.end-current.time),0,1))
   const lead=Math.min(.155,(current.end-current.time)*.66)
   const next=after(current.k)
   if(next!==null&&until<lead)scene.prepare(next,limit(1-until/lead,0,1))
@@ -150,6 +157,7 @@ function stop(){
   audio.cancel()
   queue=[]
   if(playing)scene.settle()
+  $('sustain').style.removeProperty('--played')
   playing=false
   playButton()
 }
@@ -182,7 +190,7 @@ async function jump(k,audition=true){
   k=limit(k,0,model.events.length-1)
   if(to!==null&&(k<from||k>to)){from=to=null;updateLoop()}
   display(k,!resume)
-  if(resume)return start()
+  if(resume||(model.solo&&audition&&!silent))return start()
   if(!audition||silent)return
   const ticket=tag
   try{
@@ -191,11 +199,12 @@ async function jump(k,audition=true){
   }catch{notify('No se pudo iniciar el audio.')}
 }
 function move(by){
+  if(model.solo)return
   const a=to===null?0:from,z=to??(model.events.length-1)
   jump(index+by>z?a:index+by<a?z:index+by)
 }
 function updateLoop(){
-  press($('loop'),loop)
+  press($('loop'),repeating())
   press($('ab'),from!==null)
   $('ab').textContent=from===null?'A–B':to===null?(from+1)+'–B':(from+1)+'–'+(to+1)
   title($('ab'),from===null?'Marcar inicio de bucle':to===null?'Marcar fin de bucle':'Quitar tramo')
@@ -220,13 +229,26 @@ function setLeft(){
 
 for(const button of all('[data-mode]'))button.onclick=()=>{
   if(kind===button.dataset.mode)return
+  if(model.solo)stop()
   kind=button.dataset.mode
   if(!types[kind].some(t=>t.id===typeId))typeId=types[kind].find(t=>t.id==='minor'&&model.type.intervals.includes(3))?.id??'major'
   pos=0;choose()
 }
-$('root').onchange=e=>{pc=+e.target.value;if(kind==='chord')pos=0;choose()}
-$('type').onchange=e=>{typeId=e.target.value;if(kind==='chord')pos=0;choose()}
+function changeHarmony(){
+  if(kind==='chord')pos=0
+  choose()
+  if(model.solo&&!playing&&!silent)start()
+}
+$('root').onchange=e=>{pc=+e.target.value;changeHarmony()}
+$('type').onchange=e=>{typeId=e.target.value;changeHarmony()}
 $('position').onchange=e=>{pos=+e.target.value;choose()}
+$('solo').onclick=()=>{
+  stop()
+  solo=!solo
+  soloLoop=false
+  choose()
+  if(solo)start()
+}
 $('voicings').onclick=e=>{
   const btn=e.target.closest('button')
   if(!btn)return
@@ -262,7 +284,13 @@ $('mute').onclick=()=>{
   $('mute').innerHTML=icon(silent?'mute':'volume')
   title($('mute'),silent?'Activar guitarra':'Silenciar guitarra')
 }
-$('loop').onclick=()=>{if(to!==null)from=to=null;loop=!loop;updateLoop();restart()}
+$('loop').onclick=()=>{
+  if(to!==null)from=to=null
+  if(model.solo)soloLoop=!soloLoop
+  else loop=!loop
+  updateLoop()
+  if(!model.solo||queue.length>1)restart()
+}
 $('ab').onclick=()=>{
   if(from===null){from=index;notify('Elegí el último paso y volvé a pulsar A–B.')}
   else if(to===null){
@@ -311,6 +339,7 @@ $('share').hidden=!['http:','https:'].includes(location.protocol)
 $('share').onclick=async()=>{
   const dest=new URL(location.pathname, location.origin)
   const args={modo:kind,raiz:pc,tipo:typeId,pos,bpm,vista:tab?'tab':'partitura',paso:index,cam:$('camera').value}
+  if(model.solo)args.solo=1
   if(left)args.zurdo=1
   dest.search=new URLSearchParams(args)
   try{

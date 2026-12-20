@@ -21,10 +21,11 @@ function heads(e,carry,key){
   const notes=e.notes.slice().sort((a,b)=>a.step-b.step)
   const result=[], columns=[]
   const direction=e.up?1:-1
+  const whole=e.duration===8
   if(!e.up)notes.reverse()
   let prev
   for(const n of notes){
-    const dx=prev && !prev.dx && Math.abs(n.step-prev.n.step)===1 ? direction*10.55 : 0
+    const dx=prev && !prev.dx && Math.abs(n.step-prev.n.step)===1 ? direction*(whole?14:10.55) : 0
     const y=staff(n.step)
     const change=(carry[n.step]??key.alterations[n.letter])!==n.alt
     carry[n.step]=n.alt
@@ -46,9 +47,10 @@ function heads(e,carry,key){
       columns[slot]=y
       output+=sym(accidentals[n.alt+2],e.x+shift-19-slot*13-(n.alt===-2?7:0),y)
     }
-    output+=sym(e.duration===4?'half':'black',e.x+dx-5.9,y)
+    output+=whole?sym('whole',e.x+dx,y):sym(e.duration===4?'half':'black',e.x+dx-5.9,y)
   }
   const lines=[...ledger].map(([y,[l,r]])=>line(e.x+l-9.4,y,e.x+r+9.4,y,1.25)).join('')
+  if(whole)return lines+output
   const x=e.x+direction*5.28
   const y=e.up?e.bottom-1:e.top+1
   return lines+output+line(x,y,x,e.tip,1.25)
@@ -77,6 +79,7 @@ function stems(events){
 
 function tablature(e,next){
   const digits=e.notes.map(n=>text(e.x,tabY(n.s)+5,n.f,'fret')).join('')
+  if(e.duration===8)return digits+sym('whole',e.x,28)
   let rhythm=line(e.x,35,e.x,14,1.4)
   if(e.duration===1 && e.start%2===0)rhythm+=beam(e.x,14,next.x,14)
   if(e.duration===4)rhythm+=sym('half',e.x-11,35)
@@ -87,11 +90,12 @@ export function score(p,first,count,width,tab,fingering){
   const sf=p.key.sf, keyWidth=tab?0:11*Math.abs(sf),timeX=44+keyWidth
   const lead=timeX+(first===0?28:4)
   const bars=Math.min(count,p.bars-first)
-  const W=Math.max(width,lead+bars*(tab?245:272)+14)
+  const W=Math.max(width,lead+bars*(p.solo?130:tab?245:272)+14)
   const H=fingering?171:158
   const lineTop=tab?tabY(1):center-20, lineBot=tab?tabY(6):center+20
   const step=(W-lead-10)/bars
   const defs=Object.entries(glyphs).map(([name,path])=>'<path id="s-'+name+'" d="'+path+'"/>').join('')
+    +'<path id="s-whole" fill-rule="evenodd" d="M-7 0a7 5 0 1 0 14 0a7 5 0 1 0 -14 0M-2.25 -3.897a4.5 2.6 60 1 0 4.5 7.794a4.5 2.6 60 1 0 -4.5 -7.794"/>'
   let base=line(4,lineTop,4,lineBot)
   for(let i=0;i<(tab?6:5);i++){
     const y=lineTop+i*(tab?14:10)

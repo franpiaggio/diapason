@@ -29,6 +29,7 @@
       <label class="choose title"><span id="rootText"></span><i data-icon="down"></i><select id="root" aria-label="Tónica"></select></label>
       <label class="choose title"><span id="typeText"></span><i data-icon="down"></i><select id="type" aria-label="Tipo"></select></label>
       <label class="choose position"><i data-icon="strings"></i><span id="positionText"></span><i data-icon="down"></i><select id="position" aria-label="Posición"></select></label>
+      <button id="solo" hidden aria-pressed="false" title="Escuchar el acorde sin arpegio">Solo acorde<b aria-hidden="true"></b></button>
     </div>
     <div id="tones" aria-label="Notas y grados"></div>
     <div id="voicings" hidden aria-label="Posiciones de acorde"></div>
@@ -55,7 +56,7 @@
         <button id="play" aria-label="Reproducir" title="Reproducir (espacio)"><i data-icon="play"></i></button>
         <button id="next" aria-label="Paso siguiente" title="Paso siguiente (→)"><i data-icon="next"></i></button>
       </div>
-      <div class="timeline"><span id="counter"></span><input type="range" id="scrub" aria-label="Paso" min="0" value="0"></div>
+      <div class="timeline"><span id="counter"></span><input type="range" id="scrub" aria-label="Paso" min="0" value="0"><div id="sustain" hidden aria-hidden="true"></div></div>
       <div class="loops">
         <button id="loop" aria-label="Repetir" title="Repetir" aria-pressed="true"><i data-icon="loop"></i></button>
         <button id="ab" title="Marcar inicio de bucle" aria-label="Marcar inicio de bucle" aria-pressed="false">A–B</button>
@@ -99,7 +100,7 @@
   <p>Elegí una tónica y una forma. Arrastrá el mástil para girarlo o usá la cámara para verlo desde tu lado de la guitarra.</p>
   <p>Tocá una nota en la tab, la partitura o el mástil para escucharla. Los círculos tenues indican grados. El número naranja identifica el dedo que pisa la cuerda.</p>
   <div class="fingering"><span>0 Aire</span><span>1 Índice</span><span>2 Medio</span><span>3 Anular</span><span>4 Meñique</span></div>
-  <p>En Acordes, elegí una posición en los diagramas. Escuchá el acorde entero y después sus cuerdas. La mano mantiene la forma.</p>
+  <p>En Acordes, elegí una posición en los diagramas. Activá <strong>Solo acorde</strong> para escuchar un rasgueo de cuatro pulsos. Podés repetirlo en bucle o desactivar la opción para volver al arpegio.</p>
   <p>Para repetir un tramo, marcá el inicio y el final con <strong>A–B</strong>. Volvé a tocarlo para borrar el tramo. Usá la barra espaciadora para reproducir y las flechas para avanzar o retroceder.</p>
   <p>La primera cuerda, Mi agudo, va arriba en la tab. La clave de sol con un 8 debajo indica que la guitarra suena una octava más grave que lo escrito.</p>
   <small>Posiciones de <a href="https://github.com/franpiaggio/acordate" target="_blank" rel="noopener">Acordate</a> · Malla adaptada de <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noopener">WebXR</a> · Sonido de nylon de <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">MusyngKite</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>) · Símbolos Bravura de Steinberg e Inter de Rasmus Andersson (SIL OFL).</small>

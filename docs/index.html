@@ -152,8 +152,9 @@ nav button:hover{background:transparent!important;color:var(--text)}
 #typeText{white-space:normal;overflow:visible;text-align:left;text-wrap:balance}
 .title:has(#typeText){flex-shrink:1}
 .title .down{color:var(--muted);stroke-width:2.5;width:19px;height:19px}
-.position{border:var(--border);border-radius:11px;padding-inline:13px;margin-left:12px;background:var(--paper);font-size:13px;flex:none}
+.position,#solo{border:var(--border);border-radius:11px;padding-inline:13px;margin-left:12px;background:var(--paper);font-size:13px;flex:none}
 .position .strings{width:17px;color:var(--muted)}
+#solo[aria-pressed=true]{background:var(--soft);border-color:transparent}
 #tones{gap:6px;flex-shrink:0}
 #tones button{flex-direction:column;min-width:50px;height:57px;font-size:16px;gap:1px;line-height:1.3;font-weight:635;border-radius:13px}
 #tones small{font-size:12px;color:var(--muted);font-weight:500}
@@ -202,6 +203,8 @@ button.marker:not(:disabled):active{transform:translate(-50%,-50%) scale(.94)}
 #play svg{width:23px;height:23px}
 .playback .prev,.playback .next{width:17px}
 .timeline{flex:1;gap:17px;min-width:100px}
+#sustain{width:100%;height:5px;background:var(--line);border-radius:5px;overflow:hidden}
+#sustain:before{content:'';display:block;height:100%;background:var(--accent);transform:scaleX(var(--played,0));transform-origin:left}
 #counter{font-size:13px;color:var(--muted);letter-spacing:0;white-space:nowrap;min-width:54px;text-align:center}
 #counter strong{color:var(--text);font-weight:675}
 #scrub{appearance:none;background:linear-gradient(to right,var(--accent) var(--pct),var(--line) var(--pct)) center/100% 5px no-repeat;height:35px;cursor:pointer;width:100%;min-width:60px;margin:0}
@@ -226,10 +229,10 @@ button.marker:not(:disabled):active{transform:translate(-50%,-50%) scale(.94)}
 .paperTools{gap:15px}
 #fingers{font-size:13px;gap:8px;color:var(--muted);padding-inline:7px}
 #fingers .icon{width:17px}
-#fingers b{width:28px;height:17px;border-radius:12px;background:#b7b8b3;padding:3px}
-#fingers b:before{content:'';display:block;background:white;border-radius:50%;width:11px;height:11px;transition:transform .16s}
-#fingers[aria-pressed=true] b{background:var(--accent)}
-#fingers[aria-pressed=true] b:before{transform:translateX(11px)}
+:is(#fingers,#solo) b{width:28px;height:17px;border-radius:12px;background:#b7b8b3;padding:3px}
+:is(#fingers,#solo) b:before{content:'';display:block;background:white;border-radius:50%;width:11px;height:11px;transition:transform .16s}
+:is(#fingers,#solo)[aria-pressed=true] b{background:var(--accent)}
+:is(#fingers,#solo)[aria-pressed=true] b:before{transform:translateX(11px)}
 #pages{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #pages button{width:32px}
 #pages svg{width:17px}
@@ -275,7 +278,7 @@ dialog a{color:inherit}
   .top{height:62px}.shell{width:95%}h1{font-size:20px;gap:6px}h1 svg{width:26px}
   nav button{font-size:14px;gap:6px;padding-inline:10px}nav .icon{width:17px}
   .tools{gap:0}.tools button{width:35px}.exercise{min-height:80px}
-  .choices{gap:2px}.position{margin-left:6px;font-size:12px;padding-inline:9px}.position .strings{display:none}
+  .choices{gap:2px}.position,#solo{margin-left:6px;font-size:12px;padding-inline:9px}.position .strings{display:none}
   .title{font-size:22px;gap:4px}.title .down{width:15px}.transport{gap:9px}
   #stage{height:clamp(260px,35vw,302px)}
   .lens{position:relative;inset:auto;padding:5px 11px;background:var(--surface)}
@@ -290,7 +293,7 @@ dialog a{color:inherit}
   nav button{flex:1;font-size:14px}.tools button{width:39px}
   .exercise{flex-wrap:wrap;gap:6px;padding:13px 0}
   .choices{width:100%}.title{font-size:24px}
-  .position{margin-left:auto;padding-inline:8px;min-height:34px;gap:4px;font-size:12px}
+  .position,#solo{margin-left:auto;padding-inline:8px;min-height:34px;gap:4px;font-size:12px}
   #tones,#voicings{width:100%;justify-content:flex-start;gap:6px}
   #tones button{height:40px;min-width:36px;flex:1;max-width:64px;gap:0;line-height:1.15;font-size:14px;padding-inline:2px;border-radius:10px}
   #tones small{font-size:11px}
@@ -329,7 +332,9 @@ dialog a{color:inherit}
   #paper{margin-top:6px}footer{font-size:11px;padding:6px 1px 12px}
 }
 @media(max-width:390px){
-  .position{font-size:11px}.title{font-size:21px}nav button{padding:0 4px;font-size:13px}
+  .position,#solo{font-size:11px}.title{font-size:21px}nav button{padding:0 4px;font-size:13px}
+  #solo{padding-inline:5px}
+  .choices:has(#solo:not([hidden])) .title.long{font-size:clamp(14px,4.5vw,17px)}
   .lens{padding-inline:6px}.camera>*{padding:0 5px}#readout span{font-size:11px}
   .transport{padding-inline:6px;column-gap:4px}.switch button{padding-inline:7px}
   .tempo button{width:23px;padding:0}.timeline{min-width:0}
@@ -378,6 +383,7 @@ dialog a{color:inherit}
       <label class="choose title"><span id="rootText"></span><i data-icon="down"></i><select id="root" aria-label="Tónica"></select></label>
       <label class="choose title"><span id="typeText"></span><i data-icon="down"></i><select id="type" aria-label="Tipo"></select></label>
       <label class="choose position"><i data-icon="strings"></i><span id="positionText"></span><i data-icon="down"></i><select id="position" aria-label="Posición"></select></label>
+      <button id="solo" hidden aria-pressed="false" title="Escuchar el acorde sin arpegio">Solo acorde<b aria-hidden="true"></b></button>
     </div>
     <div id="tones" aria-label="Notas y grados"></div>
     <div id="voicings" hidden aria-label="Posiciones de acorde"></div>
@@ -404,7 +410,7 @@ dialog a{color:inherit}
         <button id="play" aria-label="Reproducir" title="Reproducir (espacio)"><i data-icon="play"></i></button>
         <button id="next" aria-label="Paso siguiente" title="Paso siguiente (→)"><i data-icon="next"></i></button>
       </div>
-      <div class="timeline"><span id="counter"></span><input type="range" id="scrub" aria-label="Paso" min="0" value="0"></div>
+      <div class="timeline"><span id="counter"></span><input type="range" id="scrub" aria-label="Paso" min="0" value="0"><div id="sustain" hidden aria-hidden="true"></div></div>
       <div class="loops">
         <button id="loop" aria-label="Repetir" title="Repetir" aria-pressed="true"><i data-icon="loop"></i></button>
         <button id="ab" title="Marcar inicio de bucle" aria-label="Marcar inicio de bucle" aria-pressed="false">A–B</button>
@@ -448,7 +454,7 @@ dialog a{color:inherit}
   <p>Elegí una tónica y una forma. Arrastrá el mástil para girarlo o usá la cámara para verlo desde tu lado de la guitarra.</p>
   <p>Tocá una nota en la tab, la partitura o el mástil para escucharla. Los círculos tenues indican grados. El número naranja identifica el dedo que pisa la cuerda.</p>
   <div class="fingering"><span>0 Aire</span><span>1 Índice</span><span>2 Medio</span><span>3 Anular</span><span>4 Meñique</span></div>
-  <p>En Acordes, elegí una posición en los diagramas. Escuchá el acorde entero y después sus cuerdas. La mano mantiene la forma.</p>
+  <p>En Acordes, elegí una posición en los diagramas. Activá <strong>Solo acorde</strong> para escuchar un rasgueo de cuatro pulsos. Podés repetirlo en bucle o desactivar la opción para volver al arpegio.</p>
   <p>Para repetir un tramo, marcá el inicio y el final con <strong>A–B</strong>. Volvé a tocarlo para borrar el tramo. Usá la barra espaciadora para reproducir y las flechas para avanzar o retroceder.</p>
   <p>La primera cuerda, Mi agudo, va arriba en la tab. La clave de sol con un 8 debajo indica que la guitarra suena una octava más grave que lo escrito.</p>
   <small>Posiciones de <a href="https://github.com/franpiaggio/acordate" target="_blank" rel="noopener">Acordate</a> · Malla adaptada de <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noopener">WebXR</a> · Sonido de nylon de <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">MusyngKite</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>) · Símbolos Bravura de Steinberg e Inter de Rasmus Andersson (SIL OFL).</small>
@@ -686,7 +692,7 @@ dialog a{color:inherit}
     const last = { 2: [4, 4], 3: [2, 2, 4], 7: [1, 1, 1, 1, 1, 1, 2], 0: [] };
     return [...Array(length - length % 8).fill(1), ...last[length % 8]];
   }
-  function phrase(kind2, pc2, id2, position) {
+  function phrase(kind2, pc2, id2, position, { solo: solo2 = false } = {}) {
     const type = types[kind2].find((t) => t.id === id2);
     const key = keyFor(pc2, type);
     const positions = kind2 === "chord" ? chordVoicings(pc2, id2) : [{ label: "5.ª cuerda" }, { label: "6.ª cuerda" }];
@@ -698,17 +704,22 @@ dialog a{color:inherit}
       clock += duration;
     };
     const convert = (n2) => pitch(key, type, n2);
+    const chordOnly = kind2 === "chord" && solo2;
     if (kind2 === "chord") {
       grip = positions[selected].notes.map(convert);
-      const pattern = { 3: [4, 1, 1, 2], 4: [4, 1, 1, 1, 1], 5: [2, 1, 1, 1, 1, 2], 6: [2, 1, 1, 1, 1, 1, 1] }[grip.length];
-      const up = [grip, ...grip.map((n2) => [n2])].map((notes, i) => ({ notes, d: pattern[i] }));
-      for (const a of [...up, ...up.reverse()]) add2(a.notes, a.d);
+      if (chordOnly) {
+        add2(grip, 8);
+      } else {
+        const pattern = { 3: [4, 1, 1, 2], 4: [4, 1, 1, 1, 1], 5: [2, 1, 1, 1, 1, 2], 6: [2, 1, 1, 1, 1, 1, 1] }[grip.length];
+        const up = [grip, ...grip.map((n2) => [n2])].map((notes, i) => ({ notes, d: pattern[i] }));
+        for (const a of [...up, ...up.reverse()]) add2(a.notes, a.d);
+      }
     } else {
       const notes = melody(kind2, pc2, id2, 5 + selected);
       const durations = rhythm(notes.length / 2);
       notes.forEach((n2, i) => add2([convert(n2)], durations[i % durations.length]));
     }
-    return { type, kind: kind2, key, events, grip, positions, selected, bars: clock / 8 };
+    return { type, kind: kind2, key, events, grip, positions, selected, bars: clock / 8, solo: chordOnly };
   }
 
   // src/simbolos.js
@@ -839,10 +850,11 @@ dialog a{color:inherit}
     const notes = e.notes.slice().sort((a, b) => a.step - b.step);
     const result = [], columns = [];
     const direction = e.up ? 1 : -1;
+    const whole = e.duration === 8;
     if (!e.up) notes.reverse();
     let prev;
     for (const n2 of notes) {
-      const dx = prev && !prev.dx && Math.abs(n2.step - prev.n.step) === 1 ? direction * 10.55 : 0;
+      const dx = prev && !prev.dx && Math.abs(n2.step - prev.n.step) === 1 ? direction * (whole ? 14 : 10.55) : 0;
       const y2 = staff(n2.step);
       const change = (carry[n2.step] ?? key.alterations[n2.letter]) !== n2.alt;
       carry[n2.step] = n2.alt;
@@ -864,9 +876,10 @@ dialog a{color:inherit}
         columns[slot] = y2;
         output += sym(accidentals[n2.alt + 2], e.x + shift - 19 - slot * 13 - (n2.alt === -2 ? 7 : 0), y2);
       }
-      output += sym(e.duration === 4 ? "half" : "black", e.x + dx - 5.9, y2);
+      output += whole ? sym("whole", e.x + dx, y2) : sym(e.duration === 4 ? "half" : "black", e.x + dx - 5.9, y2);
     }
     const lines = [...ledger].map(([y2, [l, r]]) => line(e.x + l - 9.4, y2, e.x + r + 9.4, y2, 1.25)).join("");
+    if (whole) return lines + output;
     const x = e.x + direction * 5.28;
     const y = e.up ? e.bottom - 1 : e.top + 1;
     return lines + output + line(x, y, x, e.tip, 1.25);
@@ -893,6 +906,7 @@ dialog a{color:inherit}
   }
   function tablature(e, next) {
     const digits2 = e.notes.map((n2) => text(e.x, tabY(n2.s) + 5, n2.f, "fret")).join("");
+    if (e.duration === 8) return digits2 + sym("whole", e.x, 28);
     let rhythm2 = line(e.x, 35, e.x, 14, 1.4);
     if (e.duration === 1 && e.start % 2 === 0) rhythm2 += beam(e.x, 14, next.x, 14);
     if (e.duration === 4) rhythm2 += sym("half", e.x - 11, 35);
@@ -902,11 +916,11 @@ dialog a{color:inherit}
     const sf = p.key.sf, keyWidth = tab2 ? 0 : 11 * Math.abs(sf), timeX = 44 + keyWidth;
     const lead = timeX + (first2 === 0 ? 28 : 4);
     const bars = Math.min(count2, p.bars - first2);
-    const W = Math.max(width, lead + bars * (tab2 ? 245 : 272) + 14);
+    const W = Math.max(width, lead + bars * (p.solo ? 130 : tab2 ? 245 : 272) + 14);
     const H = fingering ? 171 : 158;
     const lineTop = tab2 ? tabY(1) : center - 20, lineBot = tab2 ? tabY(6) : center + 20;
     const step = (W - lead - 10) / bars;
-    const defs = Object.entries(glyphs).map(([name, path]) => '<path id="s-' + name + '" d="' + path + '"/>').join("");
+    const defs = Object.entries(glyphs).map(([name, path]) => '<path id="s-' + name + '" d="' + path + '"/>').join("") + '<path id="s-whole" fill-rule="evenodd" d="M-7 0a7 5 0 1 0 14 0a7 5 0 1 0 -14 0M-2.25 -3.897a4.5 2.6 60 1 0 4.5 7.794a4.5 2.6 60 1 0 -4.5 -7.794"/>';
     let base = line(4, lineTop, 4, lineBot);
     for (let i = 0; i < (tab2 ? 6 : 5); i++) {
       const y = lineTop + i * (tab2 ? 14 : 10);
@@ -990,8 +1004,182 @@ dialog a{color:inherit}
     ctx2.strokeStyle = color;
     ctx2.stroke();
   }
+  var face = (u) => -1.8 - (u - 4) * 0.19;
+  var tuners = range(6, (i) => {
+    const side = i < 3 ? -1 : 1, row = Math.min(i, 5 - i);
+    const u = 43 + row * 38, y = side * (23 - row * 1.5);
+    return { s: i + 1, side, u, y, end: [-u, y - side * 2.5, face(u) + 5.8] };
+  });
+  function atNut(s) {
+    const y = string(s, 0);
+    return [0, y, top(y) + action(0) + gauges[s - 1] * 0.5];
+  }
+  function openString(s, u) {
+    const end = tuners[s - 1].end;
+    return atNut(s).map((v, i) => v + (end[i] - v) * u / -end[0]);
+  }
+  function wire(ctx2, g, s, points) {
+    const thick = clamp(gauges[s - 1] * g.sy, 1.05, 5.5);
+    stroke(ctx2, points, "#180f0c", thick + 1.25);
+    stroke(ctx2, points, s > 3 ? "#978771" : "#b3ac9c", thick);
+    stroke(ctx2, points.map(([x, y]) => [x, y - thick * 0.23]), "#fff8e5", Math.max(0.75, thick * 0.34));
+    if (s >= 4) {
+      ctx2.setLineDash([0.62, 1.25]);
+      stroke(ctx2, points, "#24171168", thick);
+      ctx2.setLineDash([]);
+    }
+  }
+  var shoulder = [
+    [0, 21.7],
+    [5, 21.7],
+    [8, 22],
+    [11, 22.8],
+    [14, 24.4],
+    [19, 28.4],
+    [22, 30.5],
+    [26, 32.2],
+    [30, 33.2],
+    [35, 33.7],
+    [45, 33.8],
+    [124, 31.1],
+    [136, 31.6],
+    [142, 32.4],
+    [145, 32.4],
+    [147, 31.5],
+    [148, 29.8],
+    [148, 27],
+    [146.5, 20],
+    [146, 15],
+    [146.5, 11],
+    [148, 7],
+    [151, 2],
+    [151.5, 0]
+  ];
+  var silhouette = shoulder.concat(shoulder.slice(0, -1).reverse().map(([u, y]) => [u, -y]));
+  var nickel = ["#413c36", "#a69d89", "#fcfaf4", "#d0cbc3", "#787779", "#3c3633", "#efe8d5", "#9d968c"];
+  function drawHead(ctx2, g, light) {
+    const { P, sx, sy } = g;
+    const H = (u, y, z = 0) => P(-u, y, face(u) + z);
+    const profile = (z) => silhouette.map(([u, y]) => H(u, y, z));
+    const front = profile(0), back = profile(-13);
+    const scale = Math.min(sx, sy);
+    ctx2.save();
+    ctx2.lineJoin = "round";
+    ctx2.shadowColor = light ? "#29150057" : "#000c";
+    ctx2.shadowBlur = 11;
+    ctx2.shadowOffsetY = 6;
+    band(ctx2, back, "#331c15");
+    ctx2.shadowColor = "transparent";
+    for (const { side, u, y } of tuners) {
+      const key = (x, v, z = 0) => H(u + x, y + side * v, z - 10);
+      const shaft = (d, a, b) => band(
+        ctx2,
+        [key(-d, a), key(-d, b), key(d, b), key(d, a)],
+        linear(ctx2, key(-d, 0), key(d, 0), nickel)
+      );
+      shaft(2.3, 4, 20);
+      shaft(3.7, 13, 16);
+      const rim = [
+        [0, 18],
+        [6.6, 17.1],
+        [8.5, 17.4],
+        [9.3, 18.5],
+        [9.7, 23.6],
+        [9.2, 25.8],
+        [7.5, 27],
+        [3, 27.6],
+        [0, 27.7]
+      ];
+      const curve = rim.concat(rim.slice(1, -1).reverse().map(([x, v]) => [-x, v]));
+      const button = (z) => curve.map(([x, v]) => key(x, v, z));
+      band(ctx2, button(-2), linear(ctx2, key(-10, 19), key(9, 23), nickel));
+      stroke(ctx2, button(-2), "#382a20c0", 0.9);
+      band(ctx2, button(1), linear(
+        ctx2,
+        key(-9, 17),
+        key(8, 28),
+        ["#625f5b", "#dbd9d0", "#fffcf3", "#b5b3b0", "#7b7771", "#e9e5db", "#aba28c"]
+      ));
+      stroke(ctx2, button(1), "#493b2db0", 0.85);
+      stroke(ctx2, [key(-7, 19, 1), key(-8, 23, 1), key(-7, 25, 1), key(0, 26, 1)], "#fffce1ad", 0.52 * scale);
+    }
+    for (const [z0, z1, c] of [[-13, -11, "#54301c"], [-11, -3, "#80401c"], [-3, -2, "#b17948"], [-2, 0, "#351e14"]]) {
+      const a = profile(z0), b = profile(z1);
+      band(ctx2, [...a, ...b.reverse()], c);
+    }
+    const cross2 = (colors) => linear(ctx2, H(72, -34), H(72, 34), colors);
+    band(ctx2, front, cross2(["#512515", "#6e3620", "#462217", "#351911", "#4a261a", "#5e301b", "#31160e"]));
+    ctx2.save();
+    ctx2.clip();
+    for (const line2 of grain) {
+      const path = range(10, (j) => {
+        const u = j * 17;
+        return H(u, 1.24 * line2.y + line2.drift * Math.sin(u * line2.wave + line2.phase) + 0.9 * Math.sin(0.024 * u + line2.y * 0.1));
+      });
+      stroke(ctx2, path, line2.color, line2.width);
+    }
+    band(ctx2, front, linear(ctx2, H(9, 25), H(130, -26), ["#12060577", "#fbd5ae16", "#18090935", "#f8cc9d10"]));
+    for (const [width, c] of [[3.6, "#24100a"], [2.7, "#c99153"], [1.8, "#f5d7a0"], [1, "#512410"]])
+      stroke(ctx2, front, c, width * scale);
+    ctx2.restore();
+    const pearl = linear(ctx2, H(92, -5), H(125, 5), ["#978571", "#f8f1d9", "#c3c2af", "#fbefd1"]);
+    for (const [u, r] of [[91, 3.3], [108, 11], [125, 3.3]]) {
+      const diamond = [[u - r, 0], [u, -r * 0.44], [u + r, 0], [u, r * 0.44]].map((p) => H(...p));
+      band(ctx2, diamond, pearl);
+      if (r > 4) band(ctx2, [H(u - 6.8, 0), H(u, -2.5), H(u + 6.8, 0), H(u, 2.5)], "#311811");
+    }
+    for (const { u, y, end, s, side } of tuners) {
+      const ring = (r, z, n2 = 32) => range(n2 + 1, (i) => {
+        const t = i * 2 * Math.PI / n2;
+        return H(u + r * Math.cos(t), y + r * Math.sin(t), z);
+      });
+      const silver = linear(ctx2, H(u - 6, y - 3), H(u + 6, y + 3), nickel);
+      for (const [r, z, n2, color] of [
+        [6.7, 0, 32, "#180c08d9"],
+        [6.1, 0.6, 32, silver],
+        [5.6, 1, 32, "#5e5349"],
+        [5.2, 1, 6, "#352d24"],
+        [5.2, 2.2, 6, silver],
+        [3.8, 2.2, 24, "#26201a"]
+      ]) {
+        band(ctx2, ring(r, z, n2), color);
+      }
+      const shadow = [H(3, string(s, 0)), H(u, y - side * 2.5)];
+      stroke(ctx2, shadow, "#11070495", 1 + gauges[s - 1] * sy);
+      for (let k = 0; k < 4; k++) {
+        const loop2 = ring(2.8, 2.6 + k, 22);
+        band(ctx2, loop2, silver);
+        stroke(ctx2, loop2, "#271b1399", 0.65);
+      }
+      wire(ctx2, g, s, [P(...atNut(s)), P(...end)]);
+      const cap = ring(2.6, 7.4);
+      band(ctx2, cap, linear(ctx2, H(u - 2, y - 1, 7), H(u + 2, y + 1, 7), ["#fffbe9", "#b8afa0", "#ece9dd", "#88837d"]));
+      stroke(ctx2, cap, "#302219", 0.85);
+    }
+    ctx2.restore();
+  }
+  function drawNut(ctx2, g) {
+    const { P, sx } = g;
+    const ridge = (x, z) => range(25, (i) => {
+      const y = (i / 12 - 1) * edge(0);
+      return P(x, y, top(y) + z);
+    });
+    const face2 = (x1, z1, x2, z2, c) => band(ctx2, [...ridge(x1, z1), ...ridge(x2, z2).reverse()], c);
+    for (const x of [-4.8, 0]) face2(x, -4.8, x, 1.8, x ? "#a79476" : "#cbbb9d");
+    for (const y of [-edge(0), edge(0)]) {
+      band(ctx2, [P(0, y, -5.6), P(-4.8, y, -5.6), P(-4.8, y, 1), P(0, y, 1.7)], "#c5ae89");
+    }
+    face2(-4.8, 1.4, 0, 2.2, linear(ctx2, P(-5, 0), P(0, 0), ["#9e876a", "#e7d5b0", "#fff7de", "#fffbe8", "#d0bb96"]));
+    stroke(ctx2, ridge(0, 2.2), "#fffce7", 1);
+    for (let s = 1; s <= 6; s++) {
+      const y = string(s, 0);
+      stroke(ctx2, [P(-4.8, y, top(y) + 1.4), P(0, y, top(y) + 2.2)], "#806342", sx * gauges[s - 1] + 1.5);
+      wire(ctx2, g, s, [P(...openString(s, 4.9)), P(...atNut(s))]);
+    }
+  }
   function drawNeck(ctx2, g, light = false) {
-    const { w, h, P, a, b, sx, sy, low, high, turn, angle, left: left2 } = g;
+    const { w, h, P, b, sx, sy, angle } = g;
+    const a = Math.max(0, g.a);
     const mx = (a + b) * 0.5, widths = [a, b], edgeLine = (k, z) => widths.map((x) => P(x, k * edge(x), z));
     const upper = edgeLine(-1), lower = edgeLine(1);
     const quad = (s, t) => [s[0], s[1], t[1], t[0]];
@@ -1003,6 +1191,7 @@ dialog a{color:inherit}
     const bg = light ? ["#e6e4df", "#f6f5f1"] : ["#17181a", "#101113"];
     ctx2.fillStyle = linear(ctx2, [0, 0], [0, h], bg);
     ctx2.fillRect(0, 0, w, h);
+    if (g.a <= 0) drawHead(ctx2, g, light);
     ctx2.save();
     const belly = profile(-11, 2.7);
     const back = quad(upper, belly);
@@ -1071,15 +1260,10 @@ dialog a{color:inherit}
     const strip = (x1, x2, z1, z2, c) => {
       band(ctx2, [...segment(x1, z1), ...segment(x2, z2).reverse()], c);
     };
-    for (let f = 0; f <= 24; f++) {
+    if (g.a <= 0) drawNut(ctx2, g);
+    for (let f = 1; f <= 24; f++) {
       const x = fret(f);
       if (x < a || x > b) continue;
-      if (f === 0) {
-        strip(-2.3, 2.3, -0.1, -0.1, "#271b14");
-        strip(-2.2, 2.2, 1.65, 1.65, linear(ctx2, P(-2, 0), P(2, 0), ["#ada38d", "#f8f1d8", "#fcf4d4", "#a89d87"]));
-        stroke(ctx2, segment(2, 1.55), "#fffbe8", 1.1);
-        continue;
-      }
       const width = clamp(4.9 / sx, 0.4, 1.48);
       const metals = ["#4d433a", "#978c78", "#f1ece5", "#fffff7", "#b6b5af", "#747779", "#34302d"];
       const crown = range(metals.length + 1, (i) => {
@@ -1094,21 +1278,13 @@ dialog a{color:inherit}
       stroke(ctx2, segment(x - width * 0.24, 1.08), "#fffde9", Math.max(0.65, sx * 0.25));
     }
     for (let s = 1; s <= 6; s++) {
-      const thick = clamp(gauges[s - 1] * sy, 1.05, 5.5);
-      const wire = widths.map((x) => {
+      const points = widths.map((x) => {
         const y = string(s, x);
         return P(x, y, top(y) + action(x) + gauges[s - 1] * 0.5);
       });
+      const thick = clamp(gauges[s - 1] * sy, 1.05, 5.5);
       stroke(ctx2, widths.map((x) => P(x + 0.3, string(s, x) + 0.6)), "#0b060597", thick + 1.4);
-      const metal = s > 3 ? "#978771" : "#b3ac9c";
-      stroke(ctx2, wire, "#180f0c", thick + 1.25);
-      stroke(ctx2, wire, metal, thick);
-      stroke(ctx2, wire.map(([x, y]) => [x, y - thick * 0.23]), "#fff8e5", Math.max(0.75, thick * 0.34));
-      if (s >= 4) {
-        ctx2.setLineDash([0.62, 1.25]);
-        stroke(ctx2, wire, "#24171168", thick);
-        ctx2.setLineDash([]);
-      }
+      wire(ctx2, g, s, points);
     }
     drawFrets(ctx2, g, light);
   }
@@ -1132,25 +1308,39 @@ dialog a{color:inherit}
     }
   }
   function contact(s, f, offset3 = 0) {
-    const x = f > 0 ? clamp(
+    if (f === 0) return openString(s, 10);
+    const x = clamp(
       fret(f) - Math.min(8, (fret(f) - fret(f - 1)) * 0.36) + offset3,
       fret(f - 1) + 3,
       fret(f) - 3
-    ) : center2(f);
+    );
     const y = string(s, x);
     return [x, y, top(y) + action(x) + gauges[s - 1] * 0.5];
   }
   function handGeometry({ width: w, height: h, low, high, angle = 0.51, turn = -0.17, left: left2 = false, front = false }) {
     const a = fret(low - 1), b = fret(high), mid = (a + b) / 2;
     const mirror = !!left2 !== !!front;
+    const zoom = Math.min((w - 46) / (b - a), h / 113);
+    const reveal = clamp((w / (2 * zoom) - mid + 23) / 45, 0, 1);
     const cap = Math.min(0.42, 17 / ((b - a) * Math.max(0.01, Math.sin(angle))));
     turn = clamp(turn, -cap, cap);
+    if (turn < 0) turn *= 1 - 0.46 * reveal;
     const ct = Math.cos(turn), st = Math.sin(turn), ca = Math.cos(angle), sa = Math.sin(angle);
     const sg = front ? -1 : 1, sw = mirror ? -1 : 1;
-    const sx = Math.min((w - 46) / (b - a), h / 113);
-    const sy = Math.min(Math.max(sx * 1.15, Math.min(sx * 1.38, 2.42)), h / (edge(mid) * 2 + 63));
     const limit2 = Math.max(edge(a), edge(b)) * ca + Math.abs(st * sa) * (b - a) * 0.5 + sa * 8;
-    const centerX = w / 2 + sw * (w < 400 ? 7 : 11), centerY = h * 0.5 + sg * (h * 0.5 - limit2 * sy - 21);
+    const head = Math.max(...tuners.map(({ u, y }) => (y + 28) * ca - ((face(u) - 12) * ct + (u + mid) * st) * sa));
+    const available = clamp((w - 410) / 400, 0, 1);
+    const topRoom = limit2 + Math.max(0, head - limit2) * reveal * available;
+    const sy = Math.min(
+      Math.max(zoom * 1.15, Math.min(zoom * 1.38, 2.42)),
+      h / (edge(mid) * 2 + 63),
+      Math.max((h - 12) / (topRoom + 72), Math.min(h / 114, 1.95))
+    );
+    const sx = Math.min(zoom, sy * (1 - 0.04 * reveal));
+    const shift = clamp((mid + 159) * sx * ct - w / 2, 0, Math.min(w * 0.13, Math.max(0, w / 2 - (b - a) * sx / 2 - 40)));
+    const centerX = w / 2 + sw * ((w < 400 ? 7 : 11) + shift * reveal);
+    const margin = Math.max(21 + limit2 * sy, Math.min(8 + topRoom * sy, h - 63 * sy));
+    const centerY = front ? margin : h - margin;
     const proj = (x, y, z = top(y)) => {
       const dep = z * ct - (x - mid) * st;
       return [centerX + sw * ((x - mid) * ct + z * st) * sx, centerY + sg * (y * ca - dep * sa) * sy, dep * ca + y * sa];
@@ -1158,13 +1348,21 @@ dialog a{color:inherit}
     const P = (x, y, z) => proj(x, y, z).slice(0, 2);
     const point = (s, f) => P(...contact(s, f));
     const stringLabel = (s) => {
-      const x = mirror ? w - 19 : 19, [x0, y0] = point(s, low), [x1, y1] = point(s, high);
-      return [x, y0 + (x - x0) * (y1 - y0) / (x1 - x0 || 1)];
+      const near = low > 1 ? 18 : 11.5;
+      const label = mirror ? w - 20 : 20;
+      const anchor2 = P(near, 0, 2)[0];
+      const x = mirror ? Math.min(anchor2, label) : Math.max(anchor2, label);
+      const u = near + (x - anchor2) / (sw * ct * sx);
+      const pitch2 = Math.max(11.3, string(4, u) * 2 * ca * sy);
+      const pad = 2.5 * pitch2 + 11;
+      const middle = clamp(P(u, 0, action(u) + 0.13)[1], pad, h - pad);
+      return [x, middle + sg * (s - 3.5) * pitch2];
     };
-    const extent = (w * 0.55 + 42) / (sx * ct);
+    const extent = (w * 0.55 + 42 + shift * reveal) / (sx * ct);
     const inside = (x, y, z) => {
       if (z >= 0) return false;
       const u = x + z * st / ct, v = y - z * sa / (ca * ct);
+      if (u < 0) return false;
       return v >= -edge(u) && v <= edge(u) + Math.min(9, -z) * sa / (ca * ct);
     };
     return { P, proj, inside, point, stringLabel, sx, sy, a: mid - extent, b: mid + extent, low, high, angle, turn, w, h, left: left2, front, mirror };
@@ -2287,6 +2485,9 @@ dialog a{color:inherit}
   var metronome = false;
   var silent = false;
   var left = query.has("zurdo");
+  var solo = kind === "chord" && query.get("solo") === "1";
+  var soloLoop = false;
+  var repeating = () => model.solo ? soloLoop : loop;
   var tab = query.get("vista") !== "partitura";
   var digits = true;
   var first = -1;
@@ -2304,7 +2505,7 @@ dialog a{color:inherit}
   function drawScore() {
     const count2 = pageSize();
     first = Math.floor(model.events[index].bar / count2) * count2;
-    $("paper").innerHTML = score(model, first, count2, $("paper").clientWidth, tab, digits);
+    $("paper").innerHTML = score(model, first, count2, $("paper").clientWidth, tab, digits && !model.solo);
     $("pages").hidden = model.bars <= count2;
     $("page").textContent = (count2 === 1 ? first + 1 : first + 1 + "–" + (first + count2)) + " / " + model.bars;
     $("back").disabled = first === 0;
@@ -2332,7 +2533,7 @@ dialog a{color:inherit}
     scene.set(k, manual);
     $("counter").innerHTML = "<strong>" + (k + 1) + "</strong> / " + model.events.length;
     $("scrub").value = k;
-    $("scrub").style.setProperty("--pct", 100 * k / (model.events.length - 1) + "%");
+    $("scrub").style.setProperty("--pct", 100 * k / Math.max(1, model.events.length - 1) + "%");
     const bar = ev.notes.filter((n3) => n3.d === 1);
     const detail = chord ? "<b>" + model.key.chord + "</b><strong>" + ev.notes.length + " cuerdas</strong><span>" + (bar.length > 1 ? "Cejilla en traste " + bar[0].f : ev.notes.map((n3) => n3.name).join(" · ")) + "</span>" : "<b>" + n2.d + "</b><strong>" + n2.name + "</strong><span>" + fingers[n2.d] + " · " + n2.s + "ª cuerda" + (n2.f ? " · Traste " + n2.f : "") + "</span>";
     $("readout").innerHTML = detail;
@@ -2344,7 +2545,7 @@ dialog a{color:inherit}
   function choose(k = 0) {
     const resume = playing;
     stop();
-    model = phrase(kind, pc, typeId, pos2);
+    model = phrase(kind, pc, typeId, pos2, { solo });
     pos2 = model.selected;
     from = to = null;
     ended = false;
@@ -2357,9 +2558,13 @@ dialog a{color:inherit}
     $("position").replaceChildren(...model.positions.map((v, i) => new Option(v.label, i, false, i === pos2)));
     $("rootText").textContent = model.key.root.name;
     $("typeText").textContent = model.type.label.toLowerCase();
-    $("typeText").parentElement.classList.toggle("long", model.type.label.length > 15);
+    $("typeText").parentElement.classList.toggle("long", model.type.label.length > (kind === "chord" ? 8 : 15));
     $("positionText").textContent = model.positions[pos2].label;
     $("position").parentElement.hidden = kind === "chord";
+    $("solo").hidden = kind !== "chord";
+    press($("solo"), model.solo);
+    for (const id2 of ["prev", "next", "counter", "scrub", "ab", "fingers"]) $(id2).hidden = model.solo;
+    $("sustain").hidden = !model.solo;
     $("tones").hidden = kind === "chord";
     $("voicings").hidden = kind !== "chord";
     $("tones").innerHTML = model.key.tones.map((t) => '<button data-degree="' + t.degree + '" title="Ir a ' + t.name + '"><span>' + t.name + "</span><small>" + t.degree + "</small></button>").join("");
@@ -2377,7 +2582,7 @@ dialog a{color:inherit}
   function after(k) {
     if (to !== null && k === to) return from;
     if (k + 1 < model.events.length) return k + 1;
-    return loop ? 0 : null;
+    return repeating() ? 0 : null;
   }
   function enqueue(k, time) {
     if (k === null) {
@@ -2407,6 +2612,7 @@ dialog a{color:inherit}
       display(k);
     }
     const current = queue[0], until = current.end - now;
+    if (model.solo) $("sustain").style.setProperty("--played", limit(1 - until / (current.end - current.time), 0, 1));
     const lead = Math.min(0.155, (current.end - current.time) * 0.66);
     const next = after(current.k);
     if (next !== null && until < lead) scene.prepare(next, limit(1 - until / lead, 0, 1));
@@ -2422,6 +2628,7 @@ dialog a{color:inherit}
     cancel();
     queue = [];
     if (playing) scene.settle();
+    $("sustain").style.removeProperty("--played");
     playing = false;
     playButton();
   }
@@ -2459,7 +2666,7 @@ dialog a{color:inherit}
       updateLoop();
     }
     display(k, !resume);
-    if (resume) return start();
+    if (resume || model.solo && audition && !silent) return start();
     if (!audition || silent) return;
     const ticket = tag;
     try {
@@ -2470,11 +2677,12 @@ dialog a{color:inherit}
     }
   }
   function move(by) {
+    if (model.solo) return;
     const a = to === null ? 0 : from, z = to ?? model.events.length - 1;
     jump(index + by > z ? a : index + by < a ? z : index + by);
   }
   function updateLoop() {
-    press($("loop"), loop);
+    press($("loop"), repeating());
     press($("ab"), from !== null);
     $("ab").textContent = from === null ? "A–B" : to === null ? from + 1 + "–B" : from + 1 + "–" + (to + 1);
     title($("ab"), from === null ? "Marcar inicio de bucle" : to === null ? "Marcar fin de bucle" : "Quitar tramo");
@@ -2501,24 +2709,35 @@ dialog a{color:inherit}
   }
   for (const button of all("[data-mode]")) button.onclick = () => {
     if (kind === button.dataset.mode) return;
+    if (model.solo) stop();
     kind = button.dataset.mode;
     if (!types[kind].some((t) => t.id === typeId)) typeId = types[kind].find((t) => t.id === "minor" && model.type.intervals.includes(3))?.id ?? "major";
     pos2 = 0;
     choose();
   };
-  $("root").onchange = (e) => {
-    pc = +e.target.value;
+  function changeHarmony() {
     if (kind === "chord") pos2 = 0;
     choose();
+    if (model.solo && !playing && !silent) start();
+  }
+  $("root").onchange = (e) => {
+    pc = +e.target.value;
+    changeHarmony();
   };
   $("type").onchange = (e) => {
     typeId = e.target.value;
-    if (kind === "chord") pos2 = 0;
-    choose();
+    changeHarmony();
   };
   $("position").onchange = (e) => {
     pos2 = +e.target.value;
     choose();
+  };
+  $("solo").onclick = () => {
+    stop();
+    solo = !solo;
+    soloLoop = false;
+    choose();
+    if (solo) start();
   };
   $("voicings").onclick = (e) => {
     const btn = e.target.closest("button");
@@ -2571,9 +2790,10 @@ dialog a{color:inherit}
   };
   $("loop").onclick = () => {
     if (to !== null) from = to = null;
-    loop = !loop;
+    if (model.solo) soloLoop = !soloLoop;
+    else loop = !loop;
     updateLoop();
-    restart();
+    if (!model.solo || queue.length > 1) restart();
   };
   $("ab").onclick = () => {
     if (from === null) {
@@ -2656,6 +2876,7 @@ dialog a{color:inherit}
   $("share").onclick = async () => {
     const dest = new URL(location.pathname, location.origin);
     const args = { modo: kind, raiz: pc, tipo: typeId, pos: pos2, bpm, vista: tab ? "tab" : "partitura", paso: index, cam: $("camera").value };
+    if (model.solo) args.solo = 1;
     if (left) args.zurdo = 1;
     dest.search = new URLSearchParams(args);
     try {

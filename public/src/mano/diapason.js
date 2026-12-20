@@ -82,8 +82,142 @@ function stroke(ctx,pts,color,width) {
   outline(ctx,pts); ctx.lineWidth=width; ctx.strokeStyle=color;ctx.stroke();
 }
 
+// La pala cae hacia atrás desde la cejuela. Cada par de clavijas recibe
+// dos cuerdas, desde las exteriores hasta las centrales, sin cruzarlas.
+const face = u => -1.8-(u-4)*.19;
+const tuners = range(6,i=>{
+  const side=i<3?-1:1, row=Math.min(i,5-i);
+  const u=43+row*38, y=side*(23-row*1.5);
+  return {s:i+1,side,u,y,end:[-u,y-side*2.5,face(u)+5.8]};
+});
+function atNut(s) {
+  const y=string(s,0);
+  return [0,y,top(y)+action(0)+gauges[s-1]*.5];
+}
+function openString(s,u) {
+  const end=tuners[s-1].end;
+  return atNut(s).map((v,i)=>v+(end[i]-v)*u/(-end[0]));
+}
+function wire(ctx,g,s,points) {
+  const thick=clamp(gauges[s-1]*g.sy,1.05,5.5);
+  stroke(ctx,points,'#180f0c',thick+1.25);
+  stroke(ctx,points,s>3?'#978771':'#b3ac9c',thick);
+  stroke(ctx,points.map(([x,y])=>[x,y-thick*.23]),'#fff8e5',Math.max(.75,thick*.34));
+  if(s>=4) {
+    ctx.setLineDash([.62,1.25]);
+    stroke(ctx,points,'#24171168',thick);
+    ctx.setLineDash([]);
+  }
+}
+
+const shoulder=[[0,21.7],[5,21.7],[8,22],[11,22.8],[14,24.4],[19,28.4],
+  [22,30.5],[26,32.2],[30,33.2],[35,33.7],[45,33.8],[124,31.1],
+  [136,31.6],[142,32.4],[145,32.4],[147,31.5],[148,29.8],[148,27],
+  [146.5,20],[146,15],[146.5,11],[148,7],[151,2],[151.5,0]];
+const silhouette=shoulder.concat(shoulder.slice(0,-1).reverse().map(([u,y])=>[u,-y]));
+const nickel=['#413c36','#a69d89','#fcfaf4','#d0cbc3','#787779','#3c3633','#efe8d5','#9d968c'];
+function drawHead(ctx,g,light) {
+  const {P,sx,sy}=g;
+  const H=(u,y,z=0)=>P(-u,y,face(u)+z);
+  const profile=z=>silhouette.map(([u,y])=>H(u,y,z));
+  const front=profile(0), back=profile(-13);
+  const scale=Math.min(sx,sy);
+  ctx.save();
+  ctx.lineJoin='round';
+  ctx.shadowColor=light?'#29150057':'#000c';ctx.shadowBlur=11;ctx.shadowOffsetY=6;
+  band(ctx,back,'#331c15');
+  ctx.shadowColor='transparent';
+
+  // Botones de afinación y ejes que asoman desde el reverso.
+  for(const {side,u,y} of tuners) {
+    const key=(x,v,z=0)=>H(u+x,y+side*v,z-10);
+    const shaft=(d,a,b)=>band(ctx,[key(-d,a),key(-d,b),key(d,b),key(d,a)],
+      linear(ctx,key(-d,0),key(d,0),nickel));
+    shaft(2.3,4,20);shaft(3.7,13,16);
+    const rim=[[0,18],[6.6,17.1],[8.5,17.4],[9.3,18.5],[9.7,23.6],
+      [9.2,25.8],[7.5,27],[3,27.6],[0,27.7]];
+    const curve=rim.concat(rim.slice(1,-1).reverse().map(([x,v])=>[-x,v]));
+    const button=z=>curve.map(([x,v])=>key(x,v,z));
+    band(ctx,button(-2),linear(ctx,key(-10,19),key(9,23),nickel));
+    stroke(ctx,button(-2),'#382a20c0',.9);
+    band(ctx,button(1),linear(ctx,key(-9,17),key(8,28),
+      ['#625f5b','#dbd9d0','#fffcf3','#b5b3b0','#7b7771','#e9e5db','#aba28c']));
+    stroke(ctx,button(1),'#493b2db0',.85);
+    stroke(ctx,[key(-7,19,1),key(-8,23,1),key(-7,25,1),key(0,26,1)],'#fffce1ad',.52*scale);
+  }
+  // El fondo y los laterales tienen espesor aun al girar o reflejar la vista.
+  for(const [z0,z1,c] of [[-13,-11,'#54301c'],[-11,-3,'#80401c'],[-3,-2,'#b17948'],[-2,0,'#351e14']]){
+    const a=profile(z0),b=profile(z1);
+    band(ctx,[...a,...b.reverse()],c);
+  }
+  const cross=(colors)=>linear(ctx,H(72,-34),H(72,34),colors);
+  band(ctx,front,cross(['#512515','#6e3620','#462217','#351911','#4a261a','#5e301b','#31160e']));
+  ctx.save();ctx.clip();
+  for(const line of grain){
+    const path=range(10,j=>{
+      const u=j*17;
+      return H(u,1.24*line.y+line.drift*Math.sin(u*line.wave+line.phase)+.9*Math.sin(.024*u+line.y*.1));
+    });
+    stroke(ctx,path,line.color,line.width);
+  }
+  band(ctx,front,linear(ctx,H(9,25),H(130,-26),['#12060577','#fbd5ae16','#18090935','#f8cc9d10']));
+  // Filete perimetral y motivo central de nácar.
+  for(const [width,c] of [[3.6,'#24100a'],[2.7,'#c99153'],[1.8,'#f5d7a0'],[1,'#512410']])
+    stroke(ctx,front,c,width*scale);
+  ctx.restore();
+  const pearl=linear(ctx,H(92,-5),H(125,5),['#978571','#f8f1d9','#c3c2af','#fbefd1']);
+  for(const [u,r] of [[91,3.3],[108,11],[125,3.3]]){
+    const diamond=[[u-r,0],[u,-r*.44],[u+r,0],[u,r*.44]].map(p=>H(...p));
+    band(ctx,diamond,pearl);
+    if(r>4)band(ctx,[H(u-6.8,0),H(u,-2.5),H(u+6.8,0),H(u,2.5)],'#311811');
+  }
+  // Arandelas, tuercas de seis caras y postes con vueltas de cuerda.
+  for(const {u,y,end,s,side} of tuners){
+    const ring=(r,z,n=32)=>range(n+1,i=>{
+      const t=i*2*Math.PI/n;
+      return H(u+r*Math.cos(t),y+r*Math.sin(t),z);
+    });
+    const silver=linear(ctx,H(u-6,y-3),H(u+6,y+3),nickel);
+    for(const [r,z,n,color] of [[6.7,0,32,'#180c08d9'],[6.1,.6,32,silver],[5.6,1,32,'#5e5349'],
+      [5.2,1,6,'#352d24'],[5.2,2.2,6,silver],[3.8,2.2,24,'#26201a']]){
+      band(ctx,ring(r,z,n),color);
+    }
+    const shadow=[H(3,string(s,0)),H(u,y-side*2.5)];
+    stroke(ctx,shadow,'#11070495',1+gauges[s-1]*sy);
+    for(let k=0;k<4;k++) {
+      const loop=ring(2.8,2.6+k,22);
+      band(ctx,loop,silver);stroke(ctx,loop,'#271b1399',.65);
+    }
+    wire(ctx,g,s,[P(...atNut(s)),P(...end)]);
+    const cap=ring(2.6,7.4);
+    band(ctx,cap,linear(ctx,H(u-2,y-1,7),H(u+2,y+1,7),['#fffbe9','#b8afa0','#ece9dd','#88837d']));
+    stroke(ctx,cap,'#302219',.85);
+  }
+  ctx.restore();
+}
+function drawNut(ctx,g) {
+  const {P,sx}=g;
+  const ridge=(x,z)=>range(25,i=>{
+    const y=(i/12-1)*edge(0);
+    return P(x,y,top(y)+z);
+  });
+  const face=(x1,z1,x2,z2,c)=>band(ctx,[...ridge(x1,z1),...ridge(x2,z2).reverse()],c);
+  for(const x of [-4.8,0])face(x,-4.8,x,1.8,x?'#a79476':'#cbbb9d');
+  for(const y of [-edge(0),edge(0)]) {
+    band(ctx,[P(0,y,-5.6),P(-4.8,y,-5.6),P(-4.8,y,1),P(0,y,1.7)],'#c5ae89');
+  }
+  face(-4.8,1.4,0,2.2,linear(ctx,P(-5,0),P(0,0),['#9e876a','#e7d5b0','#fff7de','#fffbe8','#d0bb96']));
+  stroke(ctx,ridge(0,2.2),'#fffce7',1);
+  for(let s=1;s<=6;s++){
+    const y=string(s,0);
+    stroke(ctx,[P(-4.8,y,top(y)+1.4),P(0,y,top(y)+2.2)],'#806342',sx*gauges[s-1]+1.5);
+    wire(ctx,g,s,[P(...openString(s,4.9)),P(...atNut(s))]);
+  }
+}
+
 export function drawNeck(ctx,g,light=false) {
-  const {w,h,P,a,b,sx,sy,low,high,turn,angle,left}=g;
+  const {w,h,P,b,sx,sy,angle}=g;
+  const a=Math.max(0,g.a);
   const mx=(a+b)*.5, widths=[a,b], edgeLine=(k,z)=>widths.map(x=>P(x,k*edge(x),z));
   const upper=edgeLine(-1), lower=edgeLine(1);
   const quad=(s,t)=>[s[0],s[1],t[1],t[0]];
@@ -95,6 +229,7 @@ export function drawNeck(ctx,g,light=false) {
   const bg=light?['#e6e4df','#f6f5f1']:['#17181a','#101113'];
   ctx.fillStyle=linear(ctx,[0,0],[0,h],bg);
   ctx.fillRect(0,0,w,h);
+  if(g.a<=0)drawHead(ctx,g,light);
   ctx.save();
   // Perfil de arce, filete y borde del diapasón.
   const belly=profile(-11,2.7);
@@ -151,14 +286,9 @@ export function drawNeck(ctx,g,light=false) {
   const strip=(x1,x2,z1,z2,c)=>{
     band(ctx,[...segment(x1,z1),...segment(x2,z2).reverse()],c);
   };
-  for(let f=0;f<=24;f++) {
+  if(g.a<=0)drawNut(ctx,g);
+  for(let f=1;f<=24;f++) {
     const x=fret(f); if(x<a||x>b)continue;
-    if(f===0) {
-      strip(-2.3,2.3,-.1,-.1,'#271b14');
-      strip(-2.2,2.2,1.65,1.65,linear(ctx,P(-2,0),P(2,0),['#ada38d','#f8f1d8','#fcf4d4','#a89d87']));
-      stroke(ctx,segment(2,1.55),'#fffbe8',1.1);
-      continue;
-    }
     const width=clamp(4.9/sx,.4,1.48);
     const metals=['#4d433a','#978c78','#f1ece5','#fffff7','#b6b5af','#747779','#34302d'];
     const crown=range(metals.length+1,i=>{const t=i/metals.length*Math.PI;return [x-Math.cos(t)*width,Math.sin(t)*1.08]});
@@ -171,18 +301,10 @@ export function drawNeck(ctx,g,light=false) {
   }
   // Cada cuerda sigue su calibre y se separa de la superficie hacia el puente.
   for(let s=1;s<=6;s++) {
+    const points=widths.map(x=>{ const y=string(s,x); return P(x,y,top(y)+action(x)+gauges[s-1]*.5); });
     const thick=clamp(gauges[s-1]*sy,1.05,5.5);
-    const wire=widths.map(x=>{ const y=string(s,x); return P(x,y,top(y)+action(x)+gauges[s-1]*.5); });
     stroke(ctx,widths.map(x=>P(x+.3,string(s,x)+.6)),'#0b060597',thick+1.4);
-    const metal=s>3?'#978771':'#b3ac9c';
-    stroke(ctx,wire,'#180f0c',thick+1.25);
-    stroke(ctx,wire,metal,thick);
-    stroke(ctx,wire.map(([x,y])=>[x,y-thick*.23]),'#fff8e5',Math.max(.75,thick*.34));
-    if(s>=4) {
-      ctx.setLineDash([.62,1.25]);
-      stroke(ctx,wire,'#24171168',thick);
-      ctx.setLineDash([]);
-    }
+    wire(ctx,g,s,points);
   }
   drawFrets(ctx,g,light);
 }
@@ -211,23 +333,36 @@ export function drawFrets(ctx,g,light,overlay=false){
 export function contact(s,f,offset=0) {
   // La yema pisa detrás del metal. Conservar margen para el calibre y
   // para escalonar dos dedos que comparten el mismo traste.
-  const x=f>0 ? clamp(fret(f)-Math.min(8,(fret(f)-fret(f-1))*.36)+offset,
-    fret(f-1)+3,fret(f)-3) : center(f);
+  if(f===0)return openString(s,10);
+  const x=clamp(fret(f)-Math.min(8,(fret(f)-fret(f-1))*.36)+offset,
+    fret(f-1)+3,fret(f)-3);
   const y=string(s,x);
   return [x,y,top(y)+action(x)+gauges[s-1]*.5];
 }
 export function handGeometry({width:w,height:h,low,high,angle=.51,turn=-.17,left=false,front=false}){
   const a=fret(low-1), b=fret(high), mid=(a+b)/2;
   const mirror=!!left!==!!front;
+  // Reservar altura para la pala inclinada cuando la cejuela entra en cuadro.
+  // El encuadre depende del ejercicio y se mantiene fijo durante la reproducción.
+  const zoom=Math.min((w-46)/(b-a),h/113);
+  const reveal=clamp((w/(2*zoom)-mid+23)/45,0,1);
   const cap=Math.min(.42,17/((b-a)*Math.max(.01,Math.sin(angle))));
   turn=clamp(turn,-cap,cap);
+  if(turn<0)turn*=1-.46*reveal;
   const ct=Math.cos(turn),st=Math.sin(turn),ca=Math.cos(angle),sa=Math.sin(angle);
   const sg=front?-1:1,sw=mirror?-1:1;
-  // Incluir los nudillos al bajar hacia la prima, sin mover la cámara entre notas.
-  const sx=Math.min((w-46)/(b-a),h/113);
-  const sy=Math.min(Math.max(sx*1.15,Math.min(sx*1.38,2.42)),h/(edge(mid)*2+63));
   const limit=Math.max(edge(a),edge(b))*ca+Math.abs(st*sa)*(b-a)*.5+sa*8;
-  const centerX=w/2+sw*(w<400?7:11),centerY=h*.5+sg*(h*.5-limit*sy-21);
+  const head=Math.max(...tuners.map(({u,y})=>(y+28)*ca-((face(u)-12)*ct+(u+mid)*st)*sa));
+  // En un teléfono se conserva el tamaño de los puntos aunque haya que recortar la pala.
+  const available=clamp((w-410)/400,0,1);
+  const topRoom=limit+Math.max(0,head-limit)*reveal*available;
+  const sy=Math.min(Math.max(zoom*1.15,Math.min(zoom*1.38,2.42)),h/(edge(mid)*2+63),
+    Math.max((h-12)/(topRoom+72),Math.min(h/114,1.95)));
+  const sx=Math.min(zoom,sy*(1-.04*reveal));
+  const shift=clamp((mid+159)*sx*ct-w/2,0,Math.min(w*.13,Math.max(0,w/2-(b-a)*sx/2-40)));
+  const centerX=w/2+sw*((w<400?7:11)+shift*reveal);
+  const margin=Math.max(21+limit*sy,Math.min(8+topRoom*sy,h-63*sy));
+  const centerY=front?margin:h-margin;
   const proj=(x,y,z=top(y))=>{
     const dep=z*ct-(x-mid)*st;
     return [centerX+sw*((x-mid)*ct+z*st)*sx,centerY+sg*(y*ca-dep*sa)*sy, dep*ca+y*sa];
@@ -235,13 +370,22 @@ export function handGeometry({width:w,height:h,low,high,angle=.51,turn=-.17,left
   const P=(x,y,z)=>proj(x,y,z).slice(0,2);
   const point=(s,f)=>P(...contact(s,f));
   const stringLabel=s=>{
-    const x=mirror?w-19:19,[x0,y0]=point(s,low),[x1,y1]=point(s,high);
-    return [x,y0+(x-x0)*(y1-y0)/(x1-x0||1)];
+    // Sobre las cuerdas antes del primer apoyo, sin tapar la cejuela ni las clavijas.
+    const near=low>1?18:11.5;
+    const label=mirror?w-20:20;
+    const anchor=P(near,0,2)[0];
+    const x=mirror?Math.min(anchor,label):Math.max(anchor,label);
+    const u=near+(x-anchor)/(sw*ct*sx);
+    const pitch=Math.max(11.3,string(4,u)*2*ca*sy);
+    const pad=2.5*pitch+11;
+    const middle=clamp(P(u,0,action(u)+.13)[1],pad,h-pad);
+    return [x,middle+sg*(s-3.5)*pitch];
   };
-  const extent=(w*.55+42)/(sx*ct);
+  const extent=(w*.55+42+shift*reveal)/(sx*ct);
   const inside=(x,y,z)=>{
     if(z>=0)return false;
     const u=x+z*st/ct, v=y-z*sa/(ca*ct);
+    if(u<0)return false;
     return v>=-edge(u) && v<=edge(u)+Math.min(9,-z)*sa/(ca*ct);
   };
   return {P,proj,inside,point,stringLabel,sx,sy,a:mid-extent,b:mid+extent,low,high,angle,turn,w,h,left,front,mirror};

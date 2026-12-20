@@ -55,8 +55,12 @@ function verifyBars(p, label) {
         assert.deepEqual(frets, events.flatMap(e => e.notes.map(n => n.f)), where)
       } else {
         assert.match(svg, /href="#s-g8"/, where)
-        const heads = svg.match(/href="#s-(?:black|half)"/g) || []
+        const heads = svg.match(/href="#s-(?:black|half|whole)"/g) || []
         assert.equal(heads.length, events.flatMap(e => e.notes).length, where)
+      }
+      if (p.solo) {
+        const wholeNotes = svg.match(/href="#s-whole"/g) || []
+        assert.equal(wholeNotes.length, tab ? 1 : p.grip.length, where)
       }
     }
   }
@@ -83,6 +87,36 @@ for (const [kind, name] of [['arp', 'Arpegios'], ['scale', 'Escalas'], ['chord',
     t.diagnostic(positions + ' posiciones verificadas')
   })
 }
+
+test('Solo acorde conserva cada digitación en un único ataque de cuatro pulsos', t => {
+  let count = 0
+  for (const type of types.chord) {
+    for (let pc = 0; pc < 12; pc++) {
+      const positions = phrase('chord', pc, type.id, 0).positions
+      for (const [pos, position] of positions.entries()) {
+        const normal = phrase('chord', pc, type.id, pos)
+        const p = phrase('chord', pc, type.id, pos, {solo: true})
+        const label = p.key.chord + ', ' + position.label
+        assert.equal(normal.solo, false, label)
+        assert.equal(p.solo, true, label)
+        assert.deepEqual(p.grip, normal.grip, label)
+        assert.deepEqual(p.events, [{notes: normal.grip, duration: 8, start: 0, bar: 0, index: 0}], label)
+        assert.equal(p.bars, 1, label)
+        verifyBars(p, label)
+        count++
+      }
+    }
+  }
+  assert.ok(count > 0)
+  t.diagnostic(count + ' posiciones verificadas')
+})
+
+test('La opción Solo acorde no modifica arpegios ni escalas', () => {
+  for (const kind of ['arp','scale']) {
+    const normal = phrase(kind, 0, 'major', 0)
+    assert.deepEqual(phrase(kind, 0, 'major', 0, {solo:true}), normal)
+  }
+})
 
 test('El Do de la quinta cuerda en traste 3 suena como Do3 y se escribe como Do4', () => {
   const n = phrase('arp', 0, 'major', 0).events[0].notes[0]
