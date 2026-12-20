@@ -71,7 +71,8 @@ export function stage(container,pick){
     const separation=Math.abs(g.point(2,low)[1]-g.point(1,low)[1])
     const size=clamp(Math.min(g.sy*7.1,separation+.3),11,23)
     overlay.style.setProperty('--dot',size+'px')
-    overlay.style.setProperty('--string',clamp(separation*.92,10,17)+'px')
+    const labelGap=Math.abs(g.stringLabel(2)[1]-g.stringLabel(1)[1])
+    overlay.style.setProperty('--string',clamp(labelGap-1.7,10,17)+'px')
     const at=([x,y])=>' style="left:'+x+'px;top:'+y+'px"'
     let html=''
     for(const t of targets.values()){
@@ -79,7 +80,7 @@ export function stage(container,pick){
       html+='<button class="marker" data-note="'+pointId(t)+'" data-pick="'+t.index+'" title="'+label+'" aria-label="'+label+'"'+at(g.point(t.s,t.f))+'><i>'+t.degree+'</i><b>'+t.d+'</b></button>'
     }
     for(let s=1;s<=6;s++)
-      html+='<span class="string" data-string="'+s+'"'+at(g.stringLabel(s))+'>'+s+' <b>'+strings[s]+'</b></span>'
+      html+='<span class="string" data-string="'+s+'"'+at(g.stringLabel(s))+'>'+s+'ª <b>'+strings[s]+'</b></span>'
     overlay.innerHTML=html
     mark()
     stamp=''

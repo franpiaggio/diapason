@@ -77,7 +77,7 @@ button.marker:not(:disabled):active{transform:translate(-50%,-50%) scale(.94)}
 .marker.held,.marker.on,.string{z-index:4}
 .marker:focus-visible,.marker:hover{z-index:5}
 .marker.on b{background:#ff9a60;box-shadow:0 0 0 1.2px #ffd2ab,0 1px 4px #0007}
-.string{height:var(--string);font-size:calc(var(--string)*.7);font-weight:680;gap:4px;width:36px;border-radius:5px;background:#171513e6;font-variant-numeric:tabular-nums}
+.string{height:var(--string);font-size:calc(var(--string)*.68);font-weight:680;gap:2px;width:36px;border-radius:5px;background:#171513e6;font-variant-numeric:tabular-nums}
 .string b{font-weight:470;color:#eee6d6}
 .string.on{background:#ffdb9b;color:#2c1607}
 .string.on b{color:inherit}

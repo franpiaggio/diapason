@@ -9,6 +9,7 @@ const string = (s,x) => (s-3.5)*(edge(x)-3.65)/2.5;
 const radius = 305;
 const top = y => Math.sqrt(radius*radius-y*y)-radius;
 const action = x => 1.72+Math.max(x,0)*.0034;
+const lastFret = 24;
 const pos = [3,5,7,9,12,15,17,19,21,24];
 const range = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
 const gauges = [.254,.330,.432,.660,.914,1.168];
@@ -119,7 +120,12 @@ const nickel=['#413c36','#a69d89','#fcfaf4','#d0cbc3','#787779','#3c3633','#efe8
 function drawHead(ctx,g,light) {
   const {P,sx,sy}=g;
   const H=(u,y,z=0)=>P(-u,y,face(u)+z);
-  const profile=z=>silhouette.map(([u,y])=>H(u,y,z));
+  // El talón de la pala nace con el mismo redondeo y espesor que el mástil.
+  const profile=z=>silhouette.map(([u,y])=>{
+    const blend=Math.max(0,1-u/16)**2;
+    const bevel=blend*clamp((-z-7)/6,0,1)**2;
+    return H(u,y-Math.sign(y)*2.7*bevel,z+2*bevel+blend*(top(edge(0))-face(0)));
+  });
   const front=profile(0), back=profile(-13);
   const scale=Math.min(sx,sy);
   ctx.save();
@@ -276,7 +282,7 @@ export function drawNeck(ctx,g,light=false) {
       stroke(ctx,circle,'#1c120d99',.85);
     }
   }
-  for(let f=0;f<=24;f++) {
+  for(let f=1;f<=lastFret;f++) {
     const x=fret(f); if(x<a||x>b)continue;
     stroke(ctx,segment(x+.45,0),'#1a0e0a90',clamp(3.9*sx,3,16));
   }
@@ -287,7 +293,7 @@ export function drawNeck(ctx,g,light=false) {
     band(ctx,[...segment(x1,z1),...segment(x2,z2).reverse()],c);
   };
   if(g.a<=0)drawNut(ctx,g);
-  for(let f=1;f<=24;f++) {
+  for(let f=1;f<=lastFret;f++) {
     const x=fret(f); if(x<a||x>b)continue;
     const width=clamp(4.9/sx,.4,1.48);
     const metals=['#4d433a','#978c78','#f1ece5','#fffff7','#b6b5af','#747779','#34302d'];
@@ -309,23 +315,28 @@ export function drawNeck(ctx,g,light=false) {
   drawFrets(ctx,g,light);
 }
 
-// Mantener la numeración legible aun cuando el pulgar asoma por arriba.
+// La numeración sigue el instrumento, incluso fuera de la posición de la mano.
 export function drawFrets(ctx,g,light,overlay=false){
   const {P,low,high,w,h}=g;
+  ctx.save();
   if(overlay){
     ctx.strokeStyle=light?'#fcfbf6ed':'#131417e8';
     ctx.lineWidth=3;ctx.lineJoin='round';
   }
   ctx.textBaseline='middle';ctx.textAlign='center';
   ctx.font='600 '+(w<430?'11':'12')+'px system-ui, sans-serif';
-  ctx.fillStyle=light?'#373736':'#cecdcb';
-  for(let f=low;f<=high;f++) {
+  for(let f=low===0?0:1;f<=lastFret;f++) {
     const x=center(f), y=edge(x);
     const [px,py]=P(x,y,top(y)-9.9);
-    const label=f?String(f):'Aire',ly=g.front?Math.max(9,py-16):Math.min(h-9,py+16);
+    const pad=f===0?14:f<10?6:10;
+    if(px<pad || px>w-pad || (g.front?py<16:py>h-16))continue;
+    const label=f?String(f):'Aire',ly=g.front?Math.max(10,py-16):Math.min(h-10,py+16);
+    const active=f>=low && f<=high;
+    ctx.fillStyle=light?(active?'#242422':'#605d55'):(active?'#f8f7f2':'#bab8b1');
     if(overlay)ctx.strokeText(label,px,ly);
     ctx.fillText(label,px,ly);
   }
+  ctx.restore();
 }
 
 // Superficie de contacto de cada cuerda. La mano y los controles táctiles usan
@@ -344,7 +355,7 @@ export function handGeometry({width:w,height:h,low,high,angle=.51,turn=-.17,left
   const mirror=!!left!==!!front;
   // Reservar altura para la pala inclinada cuando la cejuela entra en cuadro.
   // El encuadre depende del ejercicio y se mantiene fijo durante la reproducción.
-  const zoom=Math.min((w-46)/(b-a),h/113);
+  const zoom=Math.min((w-(low<=1?54:46))/(b-a),h/113);
   const reveal=clamp((w/(2*zoom)-mid+23)/45,0,1);
   const cap=Math.min(.42,17/((b-a)*Math.max(.01,Math.sin(angle))));
   turn=clamp(turn,-cap,cap);
@@ -360,8 +371,16 @@ export function handGeometry({width:w,height:h,low,high,angle=.51,turn=-.17,left
     Math.max((h-12)/(topRoom+72),Math.min(h/114,1.95)));
   const sx=Math.min(zoom,sy*(1-.04*reveal));
   const shift=clamp((mid+159)*sx*ct-w/2,0,Math.min(w*.13,Math.max(0,w/2-(b-a)*sx/2-40)));
-  const centerX=w/2+sw*((w<400?7:11)+shift*reveal);
-  const margin=Math.max(21+limit*sy,Math.min(8+topRoom*sy,h-63*sy));
+  const inset=w<720?14:20;
+  const offset=(w<400?7:11)+shift*reveal;
+  const nutSpace=w/2+offset-mid*ct*sx;
+  // Si la cejuela entra por el borde, encuadrarla con la leyenda completa.
+  const clearance=2*inset+6*sx+2;
+  const extra=nutSpace>=0?Math.max(0,clearance-nutSpace):0;
+  const centerX=w/2+sw*(offset+extra);
+  const nutTop=edge(0)*ca+(-mid*st+11*ct)*sa;
+  const margin=Math.max(21+limit*sy,Math.min(8+topRoom*sy,h-63*sy),
+    nutSpace>=0?19+nutTop*sy:0);
   const centerY=front?margin:h-margin;
   const proj=(x,y,z=top(y))=>{
     const dep=z*ct-(x-mid)*st;
@@ -369,19 +388,22 @@ export function handGeometry({width:w,height:h,low,high,angle=.51,turn=-.17,left
   };
   const P=(x,y,z)=>proj(x,y,z).slice(0,2);
   const point=(s,f)=>P(...contact(s,f));
-  const stringLabel=s=>{
-    // Sobre las cuerdas antes del primer apoyo, sin tapar la cejuela ni las clavijas.
-    const near=low>1?18:11.5;
-    const label=mirror?w-20:20;
-    const anchor=P(near,0,2)[0];
-    const x=mirror?Math.min(anchor,label):Math.max(anchor,label);
-    const u=near+(x-anchor)/(sw*ct*sx);
-    const pitch=Math.max(11.3,string(4,u)*2*ca*sy);
-    const pad=2.5*pitch+11;
-    const middle=clamp(P(u,0,action(u)+.13)[1],pad,h-pad);
-    return [x,middle+sg*(s-3.5)*pitch];
+  // Las etiquetas van del lado de las clavijas, dejando libre el primer traste.
+  // Reservar sitio para los círculos de las cuerdas al aire junto a la cejuela.
+  const anchor=P(low===0?-25:-19,0,-1.5)[0];
+  const labelX=clamp(anchor,inset,w-inset);
+  const beyondNut=sw*(labelX-P(0,0)[0])<0;
+  const labelY=s=>{
+    const [x,y]=P(...atNut(s));
+    const [tx,ty]=beyondNut?P(...tuners[s-1].end):point(s,high);
+    return y+(labelX-x)*(ty-y)/(tx-x);
   };
-  const extent=(w*.55+42+shift*reveal)/(sx*ct);
+  const first=labelY(1), sixth=labelY(6);
+  const pitch=Math.max(12,Math.abs(first-sixth)/5);
+  const pad=2.5*pitch+11;
+  const middle=clamp((first+sixth)/2,pad,h-pad);
+  const stringLabel=s=>[labelX,middle+sg*(s-3.5)*pitch];
+  const extent=(w*.55+42+shift*reveal+extra)/(sx*ct);
   const inside=(x,y,z)=>{
     if(z>=0)return false;
     const u=x+z*st/ct, v=y-z*sa/(ca*ct);

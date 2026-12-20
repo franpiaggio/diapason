@@ -181,7 +181,7 @@ button.marker:not(:disabled):active{transform:translate(-50%,-50%) scale(.94)}
 .marker.held,.marker.on,.string{z-index:4}
 .marker:focus-visible,.marker:hover{z-index:5}
 .marker.on b{background:#ff9a60;box-shadow:0 0 0 1.2px #ffd2ab,0 1px 4px #0007}
-.string{height:var(--string);font-size:calc(var(--string)*.7);font-weight:680;gap:4px;width:36px;border-radius:5px;background:#171513e6;font-variant-numeric:tabular-nums}
+.string{height:var(--string);font-size:calc(var(--string)*.68);font-weight:680;gap:2px;width:36px;border-radius:5px;background:#171513e6;font-variant-numeric:tabular-nums}
 .string b{font-weight:470;color:#eee6d6}
 .string.on{background:#ffdb9b;color:#2c1607}
 .string.on b{color:inherit}
@@ -966,6 +966,7 @@ dialog a{color:inherit}
   var radius = 305;
   var top = (y) => Math.sqrt(radius * radius - y * y) - radius;
   var action = (x) => 1.72 + Math.max(x, 0) * 34e-4;
+  var lastFret = 24;
   var pos = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
   var range = (n2, fn) => Array.from({ length: n2 }, (_, i) => fn(i));
   var gauges = [0.254, 0.33, 0.432, 0.66, 0.914, 1.168];
@@ -1060,7 +1061,11 @@ dialog a{color:inherit}
   function drawHead(ctx2, g, light) {
     const { P, sx, sy } = g;
     const H = (u, y, z = 0) => P(-u, y, face(u) + z);
-    const profile = (z) => silhouette.map(([u, y]) => H(u, y, z));
+    const profile = (z) => silhouette.map(([u, y]) => {
+      const blend = Math.max(0, 1 - u / 16) ** 2;
+      const bevel = blend * clamp((-z - 7) / 6, 0, 1) ** 2;
+      return H(u, y - Math.sign(y) * 2.7 * bevel, z + 2 * bevel + blend * (top(edge(0)) - face(0)));
+    });
     const front = profile(0), back = profile(-13);
     const scale = Math.min(sx, sy);
     ctx2.save();
@@ -1249,7 +1254,7 @@ dialog a{color:inherit}
         stroke(ctx2, circle, "#1c120d99", 0.85);
       }
     }
-    for (let f = 0; f <= 24; f++) {
+    for (let f = 1; f <= lastFret; f++) {
       const x = fret(f);
       if (x < a || x > b) continue;
       stroke(ctx2, segment(x + 0.45, 0), "#1a0e0a90", clamp(3.9 * sx, 3, 16));
@@ -1261,7 +1266,7 @@ dialog a{color:inherit}
       band(ctx2, [...segment(x1, z1), ...segment(x2, z2).reverse()], c);
     };
     if (g.a <= 0) drawNut(ctx2, g);
-    for (let f = 1; f <= 24; f++) {
+    for (let f = 1; f <= lastFret; f++) {
       const x = fret(f);
       if (x < a || x > b) continue;
       const width = clamp(4.9 / sx, 0.4, 1.48);
@@ -1290,6 +1295,7 @@ dialog a{color:inherit}
   }
   function drawFrets(ctx2, g, light, overlay = false) {
     const { P, low, high, w, h } = g;
+    ctx2.save();
     if (overlay) {
       ctx2.strokeStyle = light ? "#fcfbf6ed" : "#131417e8";
       ctx2.lineWidth = 3;
@@ -1298,14 +1304,18 @@ dialog a{color:inherit}
     ctx2.textBaseline = "middle";
     ctx2.textAlign = "center";
     ctx2.font = "600 " + (w < 430 ? "11" : "12") + "px system-ui, sans-serif";
-    ctx2.fillStyle = light ? "#373736" : "#cecdcb";
-    for (let f = low; f <= high; f++) {
+    for (let f = low === 0 ? 0 : 1; f <= lastFret; f++) {
       const x = center2(f), y = edge(x);
       const [px, py] = P(x, y, top(y) - 9.9);
-      const label = f ? String(f) : "Aire", ly = g.front ? Math.max(9, py - 16) : Math.min(h - 9, py + 16);
+      const pad = f === 0 ? 14 : f < 10 ? 6 : 10;
+      if (px < pad || px > w - pad || (g.front ? py < 16 : py > h - 16)) continue;
+      const label = f ? String(f) : "Aire", ly = g.front ? Math.max(10, py - 16) : Math.min(h - 10, py + 16);
+      const active2 = f >= low && f <= high;
+      ctx2.fillStyle = light ? active2 ? "#242422" : "#605d55" : active2 ? "#f8f7f2" : "#bab8b1";
       if (overlay) ctx2.strokeText(label, px, ly);
       ctx2.fillText(label, px, ly);
     }
+    ctx2.restore();
   }
   function contact(s, f, offset3 = 0) {
     if (f === 0) return openString(s, 10);
@@ -1320,7 +1330,7 @@ dialog a{color:inherit}
   function handGeometry({ width: w, height: h, low, high, angle = 0.51, turn = -0.17, left: left2 = false, front = false }) {
     const a = fret(low - 1), b = fret(high), mid = (a + b) / 2;
     const mirror = !!left2 !== !!front;
-    const zoom = Math.min((w - 46) / (b - a), h / 113);
+    const zoom = Math.min((w - (low <= 1 ? 54 : 46)) / (b - a), h / 113);
     const reveal = clamp((w / (2 * zoom) - mid + 23) / 45, 0, 1);
     const cap = Math.min(0.42, 17 / ((b - a) * Math.max(0.01, Math.sin(angle))));
     turn = clamp(turn, -cap, cap);
@@ -1338,8 +1348,18 @@ dialog a{color:inherit}
     );
     const sx = Math.min(zoom, sy * (1 - 0.04 * reveal));
     const shift = clamp((mid + 159) * sx * ct - w / 2, 0, Math.min(w * 0.13, Math.max(0, w / 2 - (b - a) * sx / 2 - 40)));
-    const centerX = w / 2 + sw * ((w < 400 ? 7 : 11) + shift * reveal);
-    const margin = Math.max(21 + limit2 * sy, Math.min(8 + topRoom * sy, h - 63 * sy));
+    const inset = w < 720 ? 14 : 20;
+    const offset3 = (w < 400 ? 7 : 11) + shift * reveal;
+    const nutSpace = w / 2 + offset3 - mid * ct * sx;
+    const clearance = 2 * inset + 6 * sx + 2;
+    const extra = nutSpace >= 0 ? Math.max(0, clearance - nutSpace) : 0;
+    const centerX = w / 2 + sw * (offset3 + extra);
+    const nutTop = edge(0) * ca + (-mid * st + 11 * ct) * sa;
+    const margin = Math.max(
+      21 + limit2 * sy,
+      Math.min(8 + topRoom * sy, h - 63 * sy),
+      nutSpace >= 0 ? 19 + nutTop * sy : 0
+    );
     const centerY = front ? margin : h - margin;
     const proj = (x, y, z = top(y)) => {
       const dep = z * ct - (x - mid) * st;
@@ -1347,18 +1367,20 @@ dialog a{color:inherit}
     };
     const P = (x, y, z) => proj(x, y, z).slice(0, 2);
     const point = (s, f) => P(...contact(s, f));
-    const stringLabel = (s) => {
-      const near = low > 1 ? 18 : 11.5;
-      const label = mirror ? w - 20 : 20;
-      const anchor2 = P(near, 0, 2)[0];
-      const x = mirror ? Math.min(anchor2, label) : Math.max(anchor2, label);
-      const u = near + (x - anchor2) / (sw * ct * sx);
-      const pitch2 = Math.max(11.3, string(4, u) * 2 * ca * sy);
-      const pad = 2.5 * pitch2 + 11;
-      const middle = clamp(P(u, 0, action(u) + 0.13)[1], pad, h - pad);
-      return [x, middle + sg * (s - 3.5) * pitch2];
+    const anchor2 = P(low === 0 ? -25 : -19, 0, -1.5)[0];
+    const labelX = clamp(anchor2, inset, w - inset);
+    const beyondNut = sw * (labelX - P(0, 0)[0]) < 0;
+    const labelY = (s) => {
+      const [x, y] = P(...atNut(s));
+      const [tx, ty] = beyondNut ? P(...tuners[s - 1].end) : point(s, high);
+      return y + (labelX - x) * (ty - y) / (tx - x);
     };
-    const extent = (w * 0.55 + 42 + shift * reveal) / (sx * ct);
+    const first2 = labelY(1), sixth = labelY(6);
+    const pitch2 = Math.max(12, Math.abs(first2 - sixth) / 5);
+    const pad = 2.5 * pitch2 + 11;
+    const middle = clamp((first2 + sixth) / 2, pad, h - pad);
+    const stringLabel = (s) => [labelX, middle + sg * (s - 3.5) * pitch2];
+    const extent = (w * 0.55 + 42 + shift * reveal + extra) / (sx * ct);
     const inside = (x, y, z) => {
       if (z >= 0) return false;
       const u = x + z * st / ct, v = y - z * sa / (ca * ct);
@@ -2196,7 +2218,8 @@ dialog a{color:inherit}
       const separation = Math.abs(g.point(2, low)[1] - g.point(1, low)[1]);
       const size = clamp(Math.min(g.sy * 7.1, separation + 0.3), 11, 23);
       overlay.style.setProperty("--dot", size + "px");
-      overlay.style.setProperty("--string", clamp(separation * 0.92, 10, 17) + "px");
+      const labelGap = Math.abs(g.stringLabel(2)[1] - g.stringLabel(1)[1]);
+      overlay.style.setProperty("--string", clamp(labelGap - 1.7, 10, 17) + "px");
       const at = ([x, y]) => ' style="left:' + x + "px;top:" + y + 'px"';
       let html = "";
       for (const t of targets.values()) {
@@ -2204,7 +2227,7 @@ dialog a{color:inherit}
         html += '<button class="marker" data-note="' + pointId(t) + '" data-pick="' + t.index + '" title="' + label + '" aria-label="' + label + '"' + at(g.point(t.s, t.f)) + "><i>" + t.degree + "</i><b>" + t.d + "</b></button>";
       }
       for (let s = 1; s <= 6; s++)
-        html += '<span class="string" data-string="' + s + '"' + at(g.stringLabel(s)) + ">" + s + " <b>" + strings[s] + "</b></span>";
+        html += '<span class="string" data-string="' + s + '"' + at(g.stringLabel(s)) + ">" + s + "ª <b>" + strings[s] + "</b></span>";
       overlay.innerHTML = html;
       mark();
       stamp = "";
